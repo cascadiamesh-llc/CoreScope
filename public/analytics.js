@@ -669,6 +669,25 @@
   const MM_JOIN_SECRET = 'b9ec7b4d14ca1f9b4b4bc4a5266e1512';
   const MM_JOIN_URL = 'meshcore://channel/add?name=' + encodeURIComponent(MM_JOIN_NAME) + '&secret=' + MM_JOIN_SECRET;
   function initMediaMeshJoin(el) {
+    // "Add your observer" links: open the card at the bottom and go to it
+    // (a #fragment would change the route).
+    if (el._mmObsSetupGo) return initMediaMeshJoinLink(el);
+    el._mmObsSetupGo = true;
+    el.addEventListener('click', (e) => {
+      const go = e.target.closest && e.target.closest('[data-mm-obs-setup-go]');
+      if (!go) return;
+      e.preventDefault();
+      const card = el.querySelector('#mmObserverSetup');
+      if (!card) return;
+      const d = card.querySelector('details');
+      if (d) d.open = true;
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const sum = card.querySelector('summary');
+      if (sum) sum.focus({ preventScroll: true });
+    });
+    initMediaMeshJoinLink(el);
+  }
+  function initMediaMeshJoinLink(el) {
     const link = el.querySelector('[data-mm-join]');
     const box = el.querySelector('#mmJoinQr');
     if (!link || !box) return;
@@ -707,7 +726,7 @@
     return `<div class="analytics-row"><div class="analytics-card flex-1" id="mmCoverageCard">
       <div class="mm-cov-head">
         <div>
-          <h3 class="mm-cov-title"><span>MediaMesh coverage estimate</span> <strong>based on data from MediaMesh observers</strong> <small class="mm-cov-observer-note">(some areas with MediaMesh may not appear if there is no observer to hear it)</small></h3>
+          <h3 class="mm-cov-title"><span>MediaMesh coverage estimate</span> <strong>based on data from MediaMesh observers</strong> <small class="mm-cov-observer-note">(some areas with MediaMesh may not appear if there is no observer to hear it: <a href="#mmObserverSetup" data-mm-obs-setup-go>add yours</a>)</small></h3>
           <p class="text-muted mm-cov-intro">Where photos, video and voice on 911.150 MHz should get through, from each MediaMesh repeater's position and the terrain. Conservative: 22 dBm, antennas 10 m up unless the owner gave the height, a 6 dB safety margin. Click the map for the terrain profile to any point.</p>
         </div>
         <div class="mm-cov-toggle">
@@ -995,7 +1014,7 @@
     const obs = Array.isArray(mm.observers) ? mm.observers : [];
     const hours = Array.isArray(mm.per_hour) ? mm.per_hour : [];
     const n = Number(mm.mediamesh_transmissions || 0);
-    const intro = `${window.MediaMeshNav ? window.MediaMeshNav.html('overview') : ''}<div id="mmMilestone"></div><p class="text-muted" style="margin:0 0 12px">MediaMesh is the second LoRa profile (radio2) that Keymind Cascade repeaters, Wadamesh TAK standalones and MeshCore Open TAK use for photos, video and voice. A transmission counts here when an observer heard it on radio2. Come test with us on the <a href="meshcore://channel/add?name=%23mediamesh&amp;secret=b9ec7b4d14ca1f9b4b4bc4a5266e1512" class="mm-join-link" data-mm-join aria-expanded="false" aria-controls="mmJoinQr" title="A QR code that adds #mediamesh on a MeshCore device"><strong>#mediamesh</strong></a> channel. In an outage: <a href="#/mediamesh-status">Is MediaMesh up?</a> · What if: <a href="#/mediamesh-lab">MediaMeshLab</a> · Then: <a href="#/mediamesh-timemachine">Time machine</a> · Next: <a href="#/mediamesh-grow">Grow the mesh</a> · <a href="#/mediamesh-forecast">Forecast</a></p>
+    const intro = `${window.MediaMeshNav ? window.MediaMeshNav.html('overview') : ''}<div id="mmMilestone"></div><p class="text-muted" style="margin:0 0 12px">MediaMesh is the second LoRa profile (radio2) that Keymind Cascade repeaters, Wadamesh TAK standalones and MeshCore Open TAK use for photos, video and voice. A transmission counts here when an observer heard it on radio2. Come test with us on the <a href="meshcore://channel/add?name=%23mediamesh&amp;secret=b9ec7b4d14ca1f9b4b4bc4a5266e1512" class="mm-join-link" data-mm-join aria-expanded="false" aria-controls="mmJoinQr" title="A QR code that adds #mediamesh on a MeshCore device"><strong>#mediamesh</strong></a> channel. In an outage: <a href="#/mediamesh-status">Is MediaMesh up?</a> · What if: <a href="#/mediamesh-lab">MediaMeshLab</a> · Then: <a href="#/mediamesh-timemachine">Time machine</a> · Next: <a href="#/mediamesh-grow">Grow the mesh</a> · <a href="#/mediamesh-forecast">Forecast</a> · Got a repeater? <a href="#mmObserverSetup" data-mm-obs-setup-go><strong>Add your observer</strong></a></p>
       <div class="mm-join-qr" id="mmJoinQr" hidden></div>`;
     if (n === 0 && reps.length === 0 && unknown.length === 0) {
       return intro + '<div class="text-center text-muted" style="padding:40px">No MediaMesh traffic or repeaters in this period. Observers need firmware that tags radio2.</div>';
@@ -1052,7 +1071,7 @@
       <div class="stats-grid">
         <div class="stat-card stat-card-mediamesh"><div class="stat-value">${n.toLocaleString()}</div><div class="stat-label">radio2 transmissions</div><div class="stat-detail">${sf(mm.share_pct || 0, 1)}% of ${Number(mm.total_transmissions || 0).toLocaleString()}</div></div>
         <div class="stat-card stat-card-mediamesh"><div class="stat-value">${reps.length + unknown.length}</div><div class="stat-label">MediaMesh repeaters</div><div class="stat-detail">${reps.filter((r) => r.mode === 'rxtx').length} send, ${reps.filter((r) => r.mode !== 'rxtx').length} listen only${unknown.length ? `, ${unknown.length} not yet identified` : ''}</div></div>
-        <div class="stat-card stat-card-mediamesh"><div class="stat-value">${obs.length}</div><div class="stat-label">MediaMesh observers</div><div class="stat-detail">${obs.filter((o) => Number(o.mediamesh_observations || 0) > 0).length} heard radio2</div></div>
+        <div class="stat-card stat-card-mediamesh"><div class="stat-value">${obs.length}</div><div class="stat-label">MediaMesh observers</div><div class="stat-detail">${obs.filter((o) => Number(o.mediamesh_observations || 0) > 0).length} heard radio2 · <a href="#mmObserverSetup" data-mm-obs-setup-go>add yours</a></div></div>
         ${mediaMeshHeadlineHtml(mm)}
         <div class="stat-card stat-card-mediamesh" id="mmStatMappedCard" hidden><div class="stat-value" id="mmStatMapped">…</div><div class="stat-label">km² mapped by people</div><div class="stat-detail" id="mmStatMappedDetail"></div></div>
       </div>
@@ -1074,7 +1093,7 @@
           ${obs.length ? `<table class="analytics-table" id="mmObserverTable"><thead><tr><th scope="col" data-sort-key="name">Observer</th><th scope="col" data-sort-key="near">Near</th><th scope="col" data-sort-key="region">Region</th><th scope="col" data-sort-key="mm" data-type="numeric">radio2 observations</th><th scope="col" data-sort-key="share" data-type="numeric">Share of its observations</th><th scope="col" data-sort-key="last_heard" data-type="date">Last heard</th></tr></thead><tbody>${obsRows}</tbody></table>` : '<p class="text-muted">None in this period.</p>'}
         </div>
       </div>
-      ${window.ObserverSetup ? `<div class="analytics-row"><div class="analytics-card flex-1">${window.ObserverSetup.cardHtml({ mediamesh: true })}</div></div>` : ''}`;
+      ${window.ObserverSetup ? `<div class="analytics-row"><div class="analytics-card flex-1" id="mmObserverSetup">${window.ObserverSetup.cardHtml({ mediamesh: true })}</div></div>` : ''}`;
   }
 
   // === Relay Airtime Share — dumbbell chart (#1359) ===
