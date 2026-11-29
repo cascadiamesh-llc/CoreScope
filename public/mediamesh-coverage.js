@@ -212,8 +212,9 @@
     { key: '1ffbd69a', name: 'First Hill Skyline', ft: 222 },
     { key: '5491c13d', name: 'Yesler Terrace', ft: 103 },
     { key: 'd011cafe', name: 'Kremwerk', ft: 29 },
-    // 1,200 ft above sea level on ground at 550 ft (USGS 1 m lidar at its advertised spot)
-    { key: '3b348264', name: 'Jupiter', ft: 650 },
+    // 80 ft up a tree on a 1,200 ft hilltop: the top at 1,280 ft above sea level, over
+    // ground at 550 ft where it's on the map (USGS 1 m lidar), which is kept
+    { key: '3b348264', name: 'Jupiter', ft: 730 },
   ];
   function knownHeightM(rep) {
     const pk = String((rep && rep.public_key) || '').toLowerCase();
