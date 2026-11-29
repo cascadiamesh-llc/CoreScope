@@ -19,6 +19,7 @@ import (
 	"database/sql"
 	"fmt"
 	"io"
+	"log"
 	"math"
 	"net/http"
 	"strconv"
@@ -210,7 +211,7 @@ func (s *Server) handleMediaMeshLinkHistory(w http.ResponseWriter, r *http.Reque
 	writeJSON(w, map[string]interface{}{"hours": hours})
 }
 
-const weatherURL = "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f&hourly=temperature_2m,temperature_850hPa,precipitation,wind_speed_10m&past_days=30&forecast_days=4&timezone=UTC"
+var weatherURL = "https://api.open-meteo.com/v1/forecast?latitude=%.2f&longitude=%.2f&hourly=temperature_2m,temperature_850hPa,precipitation,wind_speed_10m&past_days=30&forecast_days=4&timezone=UTC"
 
 var weatherCache = struct {
 	sync.Mutex
@@ -224,6 +225,36 @@ type weatherEntry struct {
 
 var weatherClient = &http.Client{Timeout: 15 * time.Second}
 
+// weatherStaleMax: how old a kept answer may be and still be served when
+// Open-Meteo can't be reached (it holds four days ahead).
+const weatherStaleMax = 36 * time.Hour
+
+// fetchWeather asks Open-Meteo, trying again twice after a busy or failed
+// answer (it answers 429 and 5xx at times).
+func fetchWeather(url string) ([]byte, error) {
+	var last error
+	for try := 0; try < 3; try++ {
+		if try > 0 {
+			time.Sleep(time.Duration(try) * 1500 * time.Millisecond)
+		}
+		resp, err := weatherClient.Get(url)
+		if err != nil {
+			last = fmt.Errorf("the weather service could not be reached")
+			continue
+		}
+		body, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+		resp.Body.Close()
+		if err == nil && resp.StatusCode == http.StatusOK && len(body) > 0 && body[0] == '{' {
+			return body, nil
+		}
+		last = fmt.Errorf("the weather service did not answer (HTTP %d)", resp.StatusCode)
+		if resp.StatusCode >= 400 && resp.StatusCode < 500 && resp.StatusCode != http.StatusTooManyRequests {
+			break // a bad request stays bad
+		}
+	}
+	return nil, last
+}
+
 func (s *Server) handleMediaMeshWeather(w http.ResponseWriter, r *http.Request) {
 	lat, err1 := strconv.ParseFloat(r.URL.Query().Get("lat"), 64)
 	lon, err2 := strconv.ParseFloat(r.URL.Query().Get("lon"), 64)
@@ -236,26 +267,31 @@ func (s *Server) handleMediaMeshWeather(w http.ResponseWriter, r *http.Request) 
 	e, ok := weatherCache.m[key]
 	weatherCache.Unlock()
 	if !ok || time.Since(e.at) > time.Hour {
-		resp, err := weatherClient.Get(fmt.Sprintf(weatherURL, lat, lon))
-		if err != nil {
-			writeError(w, http.StatusBadGateway, "the weather service could not be reached")
+		body, err := fetchWeather(fmt.Sprintf(weatherURL, lat, lon))
+		switch {
+		case err == nil:
+			e = weatherEntry{at: time.Now(), body: body}
+			weatherCache.Lock()
+			if len(weatherCache.m) > 50 {
+				weatherCache.m = map[string]weatherEntry{}
+			}
+			weatherCache.m[key] = e
+			weatherCache.Unlock()
+		case ok && time.Since(e.at) < weatherStaleMax:
+			// Open-Meteo is down or busy: the last answer still forecasts
+			// the next days, a few hours older
+			log.Printf("[mediamesh] weather: %v; serving the copy from %s", err, e.at.UTC().Format(time.RFC3339))
+			w.Header().Set("X-Weather-Stale", e.at.UTC().Format(time.RFC3339))
+			w.Header().Set("Cache-Control", "public, max-age=300")
+		default:
+			log.Printf("[mediamesh] weather: %v", err)
+			writeError(w, http.StatusBadGateway, err.Error())
 			return
 		}
-		body, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
-		resp.Body.Close()
-		if err != nil || resp.StatusCode != http.StatusOK {
-			writeError(w, http.StatusBadGateway, "the weather service did not answer")
-			return
-		}
-		e = weatherEntry{at: time.Now(), body: body}
-		weatherCache.Lock()
-		if len(weatherCache.m) > 50 {
-			weatherCache.m = map[string]weatherEntry{}
-		}
-		weatherCache.m[key] = e
-		weatherCache.Unlock()
 	}
 	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "public, max-age=1800")
+	if w.Header().Get("Cache-Control") == "" {
+		w.Header().Set("Cache-Control", "public, max-age=1800")
+	}
 	w.Write(e.body)
 }

@@ -149,6 +149,21 @@
     </div>`;
   }
 
+  /** The weather, asked again twice (a few seconds apart) when it doesn't come. */
+  async function loadWeather(url) {
+    for (let i = 0; ; i++) {
+      try {
+        const r = await CSApi.fetch(url);
+        if (r.ok) return await r.json();
+        if (r.status < 500) throw new Error('weather ' + r.status);
+      } catch (e) {
+        if (i >= 2 || /weather 4/.test(e.message)) throw e;
+      }
+      if (i >= 2 || destroyed) throw new Error('weather');
+      await new Promise((res) => setTimeout(res, 3000 * (i + 1)));
+    }
+  }
+
   async function init(app) {
     destroyed = false;
     app.innerHTML = pageHtml();
@@ -164,7 +179,7 @@
     try {
       [hist, wx] = await Promise.all([
         CSApi.fetch('/api/mediamesh/link-history?days=60').then((r) => (r.ok ? r.json() : { hours: [] })).catch(() => ({ hours: [] })),
-        CSApi.fetch(`/api/mediamesh/weather?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`).then((r) => { if (!r.ok) throw new Error('weather'); return r.json(); }),
+        loadWeather(`/api/mediamesh/weather?lat=${lat.toFixed(2)}&lon=${lon.toFixed(2)}`),
       ]);
     } catch (_) {
       status('The weather could not be loaded, so there is no forecast right now.');
