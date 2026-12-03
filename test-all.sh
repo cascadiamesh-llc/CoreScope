@@ -39,6 +39,7 @@ node tests/unit/test-mediamesh-3d.js
 node tests/unit/test-mediamesh-insights.js
 node tests/unit/test-mediamesh-journey.js
 node tests/unit/test-mediamesh-xray.js
+node tests/unit/test-mediamesh-timelapse.js
 node tests/unit/test-mediamesh-reach.js
 node tests/unit/test-mediamesh-kiosk.js
 node tests/unit/test-anl1-tooltip-render.js
