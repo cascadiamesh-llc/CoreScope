@@ -7078,3 +7078,97 @@ path.mmj-line-a, path.mmj-line-b, path.mmj-line-c { fill: none; }
 .mml-tune-eirp strong { font-size: 1.1em; }
 .mml-tune-reset { align-self: flex-start; }
 .mml-reps:has(.mml-item.is-open) { max-height: 640px; }
+
+/* ---- Antenna X-ray and Horizon view (mediamesh-xray.js) ---- */
+.mmx-new { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--mediamesh-path-color); color: var(--mediamesh-text-color); vertical-align: 2px; margin-left: 6px; }
+.mmx-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 12px 0 16px; }
+.mmx-pick > label { font-size: 13px; color: var(--text); }
+.mmx-pick-note { font-size: 12.5px; }
+.mmx-views { margin: 0 0 0 auto; }
+.mmx-combo { position: relative; width: 380px; max-width: 100%; }
+.mmx-combo input { box-sizing: border-box; width: 100%; font: inherit; font-size: 14px; min-height: 40px; padding: 8px 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--input-bg, var(--card-bg)); color: var(--text); }
+.mmx-list { position: absolute; z-index: 20; left: 0; right: 0; top: 44px; margin: 0; padding: 4px; list-style: none; max-height: 264px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--card-bg); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35); }
+.mmx-opt { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 40px; padding: 6px 10px; border-radius: 6px; font-size: 13.5px; cursor: pointer; color: var(--text); }
+.mmx-opt > span:last-child { font-size: 12px; white-space: nowrap; }
+.mmx-opt:hover, .mmx-opt.is-active { background: var(--row-hover); }
+.mmx-opt[aria-selected="true"] { background: color-mix(in srgb, var(--mediamesh-path-color) 16%, transparent); }
+.mmx-opt-none { padding: 10px; font-size: 13px; }
+.mmx-grid { display: grid; grid-template-columns: minmax(280px, 460px) minmax(0, 1fr); gap: 28px; align-items: start; }
+@media (max-width: 900px) { .mmx-grid { grid-template-columns: minmax(0, 1fr); } }
+.mmx-fig { margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.mmx-polar { width: 100%; max-width: 460px; height: auto; display: block; }
+.mmx-polar text, .mmx-horizon text { font-family: inherit; }
+.mmx-ring { fill: none; stroke: var(--border); stroke-width: 1; }
+.mmx-expected { fill: none; stroke: var(--status-info); stroke-width: 2; stroke-dasharray: 6 5; }
+.mmx-shape { fill: color-mix(in srgb, var(--mediamesh-path-color) 22%, transparent); stroke: var(--mediamesh-text-color); stroke-width: 2.5; stroke-linejoin: round; }
+.mmx-hint { fill: none; stroke: var(--mediamesh-text-color); stroke-width: 2; stroke-dasharray: 3 4; }
+.mmx-dot { fill: var(--mediamesh-text-color); fill-opacity: 0.5; stroke: var(--card-bg); stroke-width: 1; }
+.mmx-hatch { stroke: var(--border); stroke-width: 2; }
+.mmx-none { fill: url(#mmxHatch); }
+.mmx-none-t { fill: var(--text-muted); font-size: 11.5px; }
+.mmx-compass { fill: var(--text); font-size: 14px; font-weight: 700; }
+.mmx-tick { fill: var(--text-muted); font-size: 11px; }
+.mmx-key { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text-muted); line-height: 1.4; }
+.mmx-key > span { display: inline-flex; align-items: center; gap: 6px; }
+.mmx-sw { display: inline-block; flex: none; width: 14px; height: 10px; border-radius: 3px; }
+.mmx-sw--shape { background: color-mix(in srgb, var(--mediamesh-path-color) 22%, transparent); border: 2px solid var(--mediamesh-text-color); }
+.mmx-sw--expected { height: 0; border-radius: 0; border-top: 2px dashed var(--status-info); }
+.mmx-sw--hint { height: 0; border-radius: 0; border-top: 2px dotted var(--mediamesh-text-color); }
+.mmx-sw--dot { width: 9px; height: 9px; border-radius: 50%; background: var(--mediamesh-text-color); opacity: 0.6; }
+.mmx-sw--none { background: repeating-linear-gradient(45deg, var(--border) 0 2px, transparent 2px 6px); }
+.mmx-sw--clear { width: 10px; height: 10px; border-radius: 50%; background: var(--mediamesh-text-color); }
+.mmx-sw--behind { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--text); box-sizing: border-box; }
+.mmx-sw--ok { background: var(--text-muted); }
+.mmx-sw--strong { background: var(--mediamesh-path-color); }
+.mmx-sw--weak { background: var(--status-amber); }
+.mmx-dots { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; min-height: 36px; }
+.mmx-dots input { width: 18px; height: 18px; accent-color: var(--mediamesh-path-color); }
+.mmx-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.mmx-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.mmx-head h4 { margin: 0; font-size: 16px; }
+.mmx-head span { font-size: 12.5px; }
+.mmx-verdicts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.mmx-verdict { display: flex; flex-direction: column; gap: 4px; padding: 11px 13px; border-radius: 8px; border: 1px solid var(--border); font-size: 12.5px; line-height: 1.45; color: var(--text); }
+.mmx-verdict-dir { font-size: 12px; color: var(--text-muted); }
+.mmx-verdict strong { font-size: 14.5px; }
+.mmx-verdict--strong strong { color: var(--mediamesh-text-color); }
+.mmx-verdict--weak strong { color: var(--status-amber-text); }
+.mmx-verdict--few strong { color: var(--text-muted); }
+.mmx-model { margin: 0; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; line-height: 1.45; }
+.mmx-table td { white-space: nowrap; }
+.mmx-diff.is-up { color: var(--mediamesh-text-color); font-weight: 600; }
+.mmx-diff.is-down { color: var(--status-amber-text); font-weight: 600; }
+.mmx-fig--wide { width: 100%; }
+.mmx-pano { width: 100%; overflow-x: auto; }
+.mmx-horizon { display: block; width: 100%; min-width: 720px; height: auto; }
+.mmx-sky { fill: color-mix(in srgb, var(--status-info) 8%, transparent); }
+.mmx-land { fill: color-mix(in srgb, var(--text) 22%, var(--card-bg)); stroke: var(--text-muted); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.mmx-level { stroke: var(--status-info); stroke-width: 1.5; stroke-dasharray: 6 5; vector-effect: non-scaling-stroke; }
+.mmx-axis { stroke: var(--text-muted); vector-effect: non-scaling-stroke; }
+.mmx-band--ok { fill: var(--text-muted); opacity: 0.5; }
+.mmx-band--strong { fill: var(--mediamesh-path-color); }
+.mmx-band--weak { fill: var(--status-amber); }
+.mmx-band--few { fill: var(--border); }
+.mmx-mark.is-clear { fill: var(--mediamesh-text-color); stroke: var(--card-bg); stroke-width: 1.5; }
+.mmx-mark.is-behind { fill: var(--card-bg); stroke: var(--text); stroke-width: 2; }
+.mmx-lead { stroke: var(--text-muted); stroke-width: 1; }
+.mmx-mark-t { fill: var(--text); font-size: 11.5px; paint-order: stroke; stroke: var(--card-bg); stroke-width: 3px; stroke-linejoin: round; }
+.mmx-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 14px 0 4px; }
+.mmx-tiles .mm-ins-tile { margin: 0; }
+.mmx-behind { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+
+/* ---- Mesh growth time-lapse video (mediamesh-timelapse.js) ---- */
+.mmt-open[aria-expanded="true"] { border-color: var(--mediamesh-path-color); color: var(--mediamesh-text-color); }
+.mmt-panel { border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin: 8px 0 12px; display: flex; flex-direction: column; gap: 12px; }
+.mmt-opts { display: flex; flex-wrap: wrap; gap: 12px 32px; }
+.mmt-opts fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.mmt-opts legend { font-size: 12px; color: var(--text-muted); padding: 0; margin-bottom: 4px; }
+.mmt-choice { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; font-size: 13.5px; color: var(--text); cursor: pointer; }
+.mmt-choice input { width: 16px; height: 16px; accent-color: var(--mediamesh-path-color); }
+.mmt-go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.mmt-status { font-size: 12.5px; }
+.mmt-out { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; }
+.mmt-video { display: block; max-width: 100%; border-radius: 8px; border: 1px solid var(--border); background: #000; }
+.mmt-video--post, .mmt-video--story { max-height: 520px; }
+.mmt-video--wide { width: 560px; }
+.mmt-download { text-decoration: none; }

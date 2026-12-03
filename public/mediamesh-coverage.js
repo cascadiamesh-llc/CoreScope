@@ -3506,6 +3506,16 @@
         onStats: opts && opts.onPeople,
       });
     }
+    // The growth as a video to post (mediamesh-timelapse.js).
+    let lapse = null;
+    if (root.MediaMeshTimelapse && typeof root.MediaMeshTimelapse.attach === 'function') {
+      try {
+        lapse = root.MediaMeshTimelapse.attach({
+          el, shown: () => shown, terrain: () => shownTerrain,
+          modeLabel: () => (shown && shown.modeKey === 'repeater' ? 'where repeaters should hear each other' : 'for people on the ground'),
+        });
+      } catch (_) { lapse = null; }
+    }
     // Photos, video and voice crossing the map as they're heard (mediamesh-live.js).
     let live = null;
     if (root.MediaMeshLive && typeof root.MediaMeshLive.attach === 'function') {
@@ -3530,6 +3540,7 @@
       stopPlay();
       if (reach) { try { reach(); } catch (_) { /* gone */ } }
       if (live) { try { live(); } catch (_) { /* gone */ } }
+      if (lapse) { try { lapse(); } catch (_) { /* gone */ } }
       if (root.MediaMesh3D && root.MediaMesh3D.isOpen()) root.MediaMesh3D.close();
       if (linksToggle) linksToggle.removeEventListener('change', onLinksToggle);
       if (fieldToggle) fieldToggle.removeEventListener('change', onFieldToggle);

@@ -21,6 +21,7 @@ MediaMesh change pushed to master ───────────────�
 - **Releases:** <https://github.com/cascadiamesh-llc/CoreScope/releases>
 - **Observers:** how to connect one, with MediaMesh: [observers.md](observers.md)
 - **How clips cross radio2:** the Analytics cards on relays, airtime, lost pieces and receipts, and replaying a clip's path: [mediamesh-journey.md](mediamesh-journey.md)
+- **Antenna X-ray, Horizon view and the growth video:** how each repeater's antenna really hears, the skyline from it, and the coverage map's growth as a video to post: [mediamesh-xray.md](mediamesh-xray.md)
 
 ---
 
