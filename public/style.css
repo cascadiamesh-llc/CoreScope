@@ -7168,7 +7168,7 @@ path.mmj-line-a, path.mmj-line-b, path.mmj-line-c { fill: none; }
 .mmt-go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .mmt-status { font-size: 12.5px; }
 .mmt-out { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px; }
-.mmt-video { display: block; max-width: 100%; border-radius: 8px; border: 1px solid var(--border); background: #000; }
+.mmt-video { display: block; max-width: 100%; border-radius: 8px; border: 1px solid var(--border); background: var(--card-bg); }
 .mmt-video--post, .mmt-video--story { max-height: 520px; }
 .mmt-video--wide { width: 560px; }
 .mmt-download { text-decoration: none; }
