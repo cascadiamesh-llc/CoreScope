@@ -156,14 +156,22 @@ test('did it arrive: receipts from the receiving apps, per clip and overall', ()
   const clips = [clip({ outcome: 'partial', missing: [1, 2], delivery: { recipients: 1, whole: 1, asked: 1, rebuilt: 0 } }),
     clip({ delivery: { recipients: 3, whole: 2, asked: 0, rebuilt: 1 } }), clip({})];
   const priv = [clip({ outcome: 'unannounced', kind: 'unknown', total: 0, delivery: { recipients: 1, whole: 1, asked: 0, rebuilt: 0 } })];
-  assert.deepStrictEqual(I.arrivalSummary(clips, priv), { clips: 3, recipients: 5, whole: 4, asked: 1, rebuilt: 1 });
+  assert.deepStrictEqual(I.arrivalSummary(clips, priv), { clips: 3, recipients: 5, noPieces: 0, reached: 5, whole: 4, asked: 1, rebuilt: 1 });
   assert.strictEqual(I.arrivalText(clips[0]), 'whole, after asking again');
   assert.strictEqual(I.arrivalText(clips[1]), 'whole for 2 of 3');
   assert.strictEqual(I.arrivalText(clip({ delivery: { recipients: 2, whole: 2 } })), 'whole for all 2');
   assert.strictEqual(I.arrivalText(clip({ delivery: { recipients: 1, whole: 0 } })), 'arrived in part');
   assert.strictEqual(I.arrivalText(clips[2]), '');
   const h = I.deliveryHtml(clips, nameOf, 7, priv);
-  assert.ok(h.indexOf('<h3>Did it arrive?</h3>') === 0 && h.includes('80%</div><div class="mm-ins-label">arrived whole: 4 of 5 deliveries of 3 clips'), h);
+  assert.ok(h.indexOf('<h3>Did it arrive?</h3>') === 0 && h.includes('80%</div><div class="mm-ins-label">arrived whole: 4 of 5 apps that got some of it, over 3 clips'), h);
+  // apps out of reach: counted apart, not as failed deliveries
+  const far = [clip({ delivery: { recipients: 6, whole: 2, noPieces: 4 } }), clip({ sid: 'f2', delivery: { recipients: 3, whole: 0, noPieces: 3 } })];
+  assert.deepStrictEqual(I.arrivalSummary(far, []), { clips: 2, recipients: 9, noPieces: 7, reached: 2, whole: 2, asked: 0, rebuilt: 0 });
+  assert.strictEqual(I.arrivalText(far[0]), 'whole for all 2 · 4 out of reach');
+  assert.strictEqual(I.arrivalText(far[1]), 'out of reach of all 3 apps that tried');
+  assert.strictEqual(I.arrivalText(clip({ delivery: { recipients: 2, whole: 1, noPieces: 1 } })), 'whole · 1 out of reach');
+  const fh = I.deliveryHtml(far, nameOf, 7, []);
+  assert.ok(fh.includes('100%</div>') && fh.includes('>7</div><div class="mm-ins-label">tries that heard none of the clip'), fh);
   assert.ok(h.includes('<th scope="col">Recipient</th>') && h.includes('class="mm-ins-arrived">whole, after asking again') && h.includes('Never what was in it'));
   assert.ok(I.deliveryHtml([clip({})], nameOf, 7).includes('None shared yet.'), 'says how to get them');
 });

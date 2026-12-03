@@ -179,6 +179,12 @@ type MediaMeshDelivery struct {
 	Whole      int `json:"whole"`
 	Asked      int `json:"asked"`
 	Rebuilt    int `json:"rebuilt"`
+	// NoPieces: receiving apps that gave up without a single piece. Apps
+	// fetch channel clips on their own (MeshCore Open TAK does by default),
+	// wherever they are, so this is mostly apps out of MediaMesh's reach:
+	// the clip never got to them, which says where MediaMesh reaches more
+	// than whether it delivers.
+	NoPieces int `json:"noPieces,omitempty"`
 	// What the receiving apps say the clip is: its pieces (the largest
 	// total any reported) and kind, when one said. For a clip sent
 	// privately the analyzer knows neither otherwise.
@@ -223,6 +229,9 @@ func attachDeliveries(clips []MediaMeshClip, receipts []storedReceipt) {
 			d.Total = max(d.Total, r.Total)
 			if r.Kind != "" && r.Kind != "unknown" {
 				d.Kind = r.Kind
+			}
+			if !r.Whole && r.Got == 0 && r.Rebuilt == 0 {
+				d.NoPieces++
 			}
 			if r.Whole {
 				d.Whole++

@@ -134,40 +134,53 @@
   // Receiving apps that share delivery receipts say, for each clip they got,
   // whether it was whole: the clip's delivery is { recipients, whole, asked
   // (whole after asking again for missing pieces), rebuilt (whole thanks to
-  // parity) }. Only the clip's session id and piece counts: never its content
-  // or who sent it.
+  // parity), noPieces (gave up without a single piece) }. Only the clip's
+  // session id and piece counts: never its content or who sent it.
+  //
+  // Apps fetch channel clips on their own, wherever they are, so most clips
+  // have receipts from apps that never heard a piece: out of MediaMesh's
+  // reach from there. Those say where MediaMesh reaches, not whether it
+  // delivers, so "arrived whole" is out of the apps the clip got to.
 
   /** Totals over every clip with a receipt, announced or sent privately. */
   function arrivalSummary(clips, unannounced) {
     const all = (clips || []).concat(unannounced || []).filter((c) => c.delivery && c.delivery.recipients > 0);
     const sum = (k) => all.reduce((n, c) => n + (Number(c.delivery[k]) || 0), 0);
-    return { clips: all.length, recipients: sum('recipients'), whole: sum('whole'), asked: sum('asked'), rebuilt: sum('rebuilt') };
+    const recipients = sum('recipients'), noPieces = sum('noPieces');
+    return { clips: all.length, recipients, noPieces, reached: recipients - noPieces, whole: sum('whole'), asked: sum('asked'), rebuilt: sum('rebuilt') };
   }
 
   /** A clip's receipts, in a word or two. */
   function arrivalText(c) {
     const d = c && c.delivery;
     if (!d || !(d.recipients > 0)) return '';
-    if (d.recipients === 1) {
-      if (!d.whole) return 'arrived in part';
-      return d.asked ? 'whole, after asking again' : d.rebuilt ? 'whole, with parity' : 'whole';
+    const none = Number(d.noPieces) || 0, reached = d.recipients - none;
+    const out = none ? ` · ${none} out of reach` : '';
+    if (!reached) return none === 1 ? 'out of reach of the app that tried' : `out of reach of all ${none} apps that tried`;
+    if (reached === 1) {
+      if (!d.whole) return 'arrived in part' + out;
+      return (d.asked ? 'whole, after asking again' : d.rebuilt ? 'whole, with parity' : 'whole') + out;
     }
-    return d.whole === d.recipients ? `whole for all ${d.recipients}` : `whole for ${d.whole} of ${d.recipients}`;
+    return (d.whole === reached ? `whole for all ${reached}` : `whole for ${d.whole} of ${reached}`) + out;
   }
 
   function arrivalClass(c) {
     const d = c && c.delivery;
     if (!d || !(d.recipients > 0)) return '';
-    return d.whole === d.recipients ? 'mm-ins-arrived' : 'mm-ins-arrived-part';
+    const reached = d.recipients - (Number(d.noPieces) || 0);
+    if (!reached) return 'text-muted';
+    return d.whole === reached ? 'mm-ins-arrived' : 'mm-ins-arrived-part';
   }
 
   function arrivalHtml(a) {
     if (!a.recipients) {
       return `<h3>Did it arrive?</h3><p class="text-muted mm-ins-sub">The receiving app knows: with <strong>Share delivery receipts</strong> on in MeshCore Open TAK, it tells the analyzer each clip it got and whether it was whole (never what was in it, or who sent it). None shared yet.</p>`;
     }
-    return `<h3>Did it arrive?</h3><p class="text-muted mm-ins-sub">Reported by the receiving phones and standalones: each clip they got, and whether it was whole. Never what was in it, or who sent it.</p>
+    const reached = a.reached != null ? a.reached : a.recipients;
+    return `<h3>Did it arrive?</h3><p class="text-muted mm-ins-sub">Reported by the receiving phones and standalones: each clip they fetched, and whether it ended up whole. Never what was in it, or who sent it. Apps fetch channel clips on their own wherever they are, so many try clips sent out of MediaMesh's reach of them; those are counted apart.</p>
     <div class="mm-ins-tiles">
-      <div class="mm-ins-tile"><div class="mm-ins-big mm-ins-accent">${pct(a.whole, a.recipients)}%</div><div class="mm-ins-label">arrived whole: ${a.whole.toLocaleString()} of ${a.recipients.toLocaleString()} deliver${a.recipients === 1 ? 'y' : 'ies'} of ${a.clips.toLocaleString()} clip${a.clips === 1 ? '' : 's'}</div></div>
+      <div class="mm-ins-tile"><div class="mm-ins-big mm-ins-accent">${reached ? pct(a.whole, reached) + '%' : '—'}</div><div class="mm-ins-label">arrived whole: ${a.whole.toLocaleString()} of ${reached.toLocaleString()} app${reached === 1 ? '' : 's'} that got some of it, over ${a.clips.toLocaleString()} clip${a.clips === 1 ? '' : 's'}</div></div>
+      ${a.noPieces ? `<div class="mm-ins-tile"><div class="mm-ins-big">${a.noPieces.toLocaleString()}</div><div class="mm-ins-label">tries that heard none of the clip: out of MediaMesh's reach from where the app was</div></div>` : ''}
       <div class="mm-ins-tile"><div class="mm-ins-big">${a.asked.toLocaleString()}</div><div class="mm-ins-label">whole after the app asked again for a missing piece</div></div>
       <div class="mm-ins-tile"><div class="mm-ins-big">${a.rebuilt.toLocaleString()}</div><div class="mm-ins-label">whole thanks to parity pieces</div></div>
     </div>`;

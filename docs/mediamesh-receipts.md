@@ -41,11 +41,17 @@ points (`retentionDays`, default 365).
 ## Showing
 
 `/api/analytics/mediamesh/clips` gives each clip (announced or sent privately) its receipts as
-`delivery`: `{recipients, whole, asked, rebuilt}`, counting each receiving radio once (its latest
-receipt for that clip), from receipts finished between 10 minutes before the clip was first heard
-and 12 hours after. The MediaMesh tab's **Did it arrive?** shows how many deliveries arrived whole
-and how, a **Recipient** column in its clip list, and the flight recorder adds what the receiving
-apps reported. Nothing is shown per radio.
+`delivery`: `{recipients, whole, asked, rebuilt, noPieces}`, counting each receiving radio once
+(its latest receipt for that clip), from receipts finished between 10 minutes before the clip was
+first heard and 12 hours after. `noPieces` counts the ones that gave up without a single piece.
+
+Apps fetch channel clips on their own (MeshCore Open TAK does by default), wherever they are, so
+most channel clips get receipts from apps nowhere near a radio2 path to the sender: they ask, hear
+nothing, and give up. Those say where MediaMesh reaches, not whether it delivers, so the MediaMesh
+tab's **Did it arrive?** counts them apart: the percentage that arrived whole is of the apps that
+got some of the clip, and the tries that heard none of it are a figure of their own. Its clip list's
+**Recipient** column says the same per clip ("whole for 2 of 3 · 4 out of reach"), and the flight
+recorder adds what the receiving apps reported. Nothing is shown per radio.
 
 `delivery.wholeAfterS` lists, for each recipient that had it whole, how many seconds after
 the clip was announced (or first heard) its receipt says it finished: **How long until a clip

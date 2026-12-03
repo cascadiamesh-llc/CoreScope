@@ -51,7 +51,7 @@ func TestAttachDeliveries(t *testing.T) {
 		r("r1", "aaaa0002", 2*24*time.Hour, true, 0, 0), // the same id days later: another clip
 	})
 	d := clips[0].Delivery
-	if d == nil || d.Recipients != 3 || d.Whole != 2 || d.Asked != 1 || d.Rebuilt != 1 {
+	if d == nil || d.Recipients != 3 || d.Whole != 2 || d.Asked != 1 || d.Rebuilt != 1 || d.NoPieces != 1 {
 		t.Fatalf("%+v", d)
 	}
 	// r1 (latest, 1 min after) and r2 (2 min after) had it whole
@@ -104,5 +104,19 @@ func TestReceiptsUploadStoreAndRemove(t *testing.T) {
 	del, _ := json.Marshal(covDeleteRequest{Radio: radio, Sent: now.Unix()})
 	if w := send(http.MethodDelete, del, receiptsDeletePref); w.Code != 200 || !bytes.Contains(w.Body.Bytes(), []byte(`"removed":2`)) {
 		t.Fatalf("delete: %d %s", w.Code, w.Body.String())
+	}
+}
+
+// An app that gave up having heard none of it (out of MediaMesh's reach) is
+// counted apart from one that got some of it.
+func TestDeliveriesNoPieces(t *testing.T) {
+	at := time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)
+	clips := []MediaMeshClip{{SID: "bbbb0001", At: at.Format(time.RFC3339)}}
+	rec := func(radio string, got, rebuilt int, whole bool) storedReceipt {
+		return storedReceipt{radio: radio, mediaReceipt: mediaReceipt{SID: "bbbb0001", At: at.Add(time.Minute).Unix(), Total: 10, Got: got, Rebuilt: rebuilt, Whole: whole}}
+	}
+	attachDeliveries(clips, []storedReceipt{rec("a", 0, 0, false), rec("b", 0, 0, false), rec("c", 4, 0, false), rec("d", 0, 2, false), rec("e", 10, 0, true)})
+	if d := clips[0].Delivery; d == nil || d.Recipients != 5 || d.Whole != 1 || d.NoPieces != 2 {
+		t.Fatalf("%+v", d)
 	}
 }
