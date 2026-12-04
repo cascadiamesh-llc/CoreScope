@@ -72,9 +72,12 @@ func TestOfferChecks(t *testing.T) {
 		t.Fatal("gap keys")
 	}
 	lat, lon := offerCell(47.6123, -122.3311)
-	lat2, lon2 := offerCell(47.6149, -122.3290)
+	lat2, lon2 := offerCell(47.6149, -122.3270)
 	if lat != lat2 || lon != lon2 {
 		t.Fatalf("one cell: %v,%v vs %v,%v", lat, lon, lat2, lon2)
+	}
+	if _, lon3 := offerCell(47.6101, -122.3240); lon3 == lon {
+		t.Fatal("the next cell east is another cell")
 	}
 	if math.Abs(lat-47.615) > 1e-9 {
 		t.Fatalf("its middle: %v", lat)

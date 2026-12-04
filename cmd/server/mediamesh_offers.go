@@ -71,9 +71,11 @@ func ensureMMOffers(db *sql.DB) error {
 
 // offerCell: a place to the middle of its cell, about 1.1 km each way.
 func offerCell(lat, lon float64) (float64, float64) {
-	dLon := offerCellLat / math.Max(0.2, math.Cos(lat*math.Pi/180))
 	round := func(v, step float64) float64 { return math.Round((math.Floor(v/step)+0.5)*step*1e5) / 1e5 }
-	return round(lat, offerCellLat), round(lon, dLon)
+	cLat := round(lat, offerCellLat)
+	// one width for the whole row: from the cell's middle, not the point
+	dLon := offerCellLat / math.Max(0.2, math.Cos(cLat*math.Pi/180))
+	return cLat, round(lon, dLon)
 }
 
 // cleanHandle: a name to show, or "" when it won't do.
