@@ -249,7 +249,7 @@
 
   // ---- The page --------------------------------------------------------------
 
-  let map = null, destroyed = false, off = null, xrayOff = null;
+  let map = null, destroyed = false, off = null, xrayOff = null, solar = null;
 
   function pageHtml() {
     return `<div class="mml-page">
@@ -286,6 +286,8 @@
           <div id="mmlWind"></div>
           <h2>Antenna X-ray</h2>
           <div id="mmlXray"></div>
+          <h2>Power: will it last the winter?</h2>
+          <div id="mmlSolar"></div>
         </div>
       </div>
     </div>`;
@@ -381,6 +383,15 @@
           if (top && top.scrollIntoView) top.scrollIntoView({ block: 'start', behavior: 'smooth' });
           return true;
         },
+      });
+    }
+
+    // Power: will it last the winter? (mediamesh-solar.js), at each
+    // repeater's power as set here
+    if (root.MediaMeshSolar && $('mmlSolar')) {
+      solar = root.MediaMeshSolar.init($('mmlSolar'), {
+        reps: placed,
+        txDbm: (r) => (M && M.tuneFull ? M.tuneFull(r, tuneOf(r)).txDbm : 22),
       });
     }
 
@@ -584,6 +595,7 @@
       plans.forEach((p) => { if (elevAt) p.links = M.planLinks(p, placed, elevAt, tuneOf); });
       pairPlans();
       showReps(); showAdded(); draw();
+      if (solar) solar.refresh();
     }
 
     // A change in an open panel (data-mml-panel="p{id}" or "r{i}").
@@ -773,6 +785,8 @@
     off = null;
     if (xrayOff) xrayOff();
     xrayOff = null;
+    if (solar) solar.off();
+    solar = null;
     if (map) map.remove();
     map = null;
   }

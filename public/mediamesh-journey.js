@@ -280,6 +280,93 @@
     return head + chips + `<div class="mmj-cells" role="img" aria-label="${esc(`Missed share by piece number over ${s.clips} clips`)}">${cells}</div>` + verdict;
   }
 
+  // ---- Neighbourhood to neighbourhood -------------------------------------------
+
+  const areaOf = (near) => String(near || '').split(',')[0].trim();
+
+  /** Every clip, by the neighbourhood of the first repeater that carried it
+   * and of the observer that heard it furthest along: how many, how many
+   * whole, the median time from first piece to last there. */
+  function travelPairs(clips, mm) {
+    const reps = ((mm && mm.repeaters) || []).filter((r) => r.public_key && r.near).map((r) => ({ k: String(r.public_key).toLowerCase(), area: areaOf(r.near) }));
+    const repArea = (hop) => {
+      const h = String(hop || '').toLowerCase();
+      if (!h) return '';
+      const areas = new Set(reps.filter((r) => r.k.startsWith(h)).map((r) => r.area));
+      return areas.size === 1 ? [...areas][0] : '';
+    };
+    const obs = new Map();
+    ((mm && mm.observers) || []).forEach((o) => {
+      if (!o.near) return;
+      if (o.id) obs.set('id:' + String(o.id).toLowerCase(), areaOf(o.near));
+      if (o.name) obs.set('name:' + o.name, areaOf(o.near));
+    });
+    const by = new Map();
+    (clips || []).forEach((c) => {
+      if (!(c.total > 0) || c.outcome === 'unannounced' || !(c.path || []).length) return;
+      const from = repArea(c.path[0]);
+      const to = obs.get('id:' + String(c.observer || '').toLowerCase()) || obs.get('name:' + (c.observerName || ''));
+      if (!from || !to) return;
+      const k = from + '\u0000' + to;
+      if (!by.has(k)) by.set(k, { from, to, times: [], n: 0, whole: 0, hopsMin: Infinity, hopsMax: 0 });
+      const p = by.get(k);
+      p.n++;
+      if (c.outcome === 'whole' || c.outcome === 'parity' || (c.delivery && c.delivery.whole > 0)) p.whole++;
+      if (Number.isFinite(c.durationS)) p.times.push(c.durationS);
+      if (c.hops > 0) { p.hopsMin = Math.min(p.hopsMin, c.hops); p.hopsMax = Math.max(p.hopsMax, c.hops); }
+    });
+    const pairs = [...by.values()].map((p) => ({ from: p.from, to: p.to, n: p.n, whole: p.whole, median: median(p.times), hops: p.hopsMax ? (p.hopsMin === p.hopsMax ? `${p.hopsMax} hop${p.hopsMax === 1 ? '' : 's'}` : `${p.hopsMin} to ${p.hopsMax} hops`) : '' }));
+    const count = (key) => { const m = new Map(); pairs.forEach((p) => m.set(p[key], (m.get(p[key]) || 0) + p.n)); return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map((e) => e[0]); };
+    return { pairs, froms: count('from'), tos: count('to') };
+  }
+
+  const speedClass = (s) => (s == null ? '' : s < 60 ? 'mmj-tr--fast' : s <= 300 ? 'mmj-tr--mid' : 'mmj-tr--slow');
+  const shareClass = (f) => (f >= 0.8 ? 'mmj-tr--fast' : f >= 0.4 ? 'mmj-tr--mid' : 'mmj-tr--slow');
+
+  /** The weak way in: the destination with the lowest share whole, from
+   * anywhere, over 5 clips or more, under half. */
+  function weakInto(pairs) {
+    const m = new Map();
+    pairs.forEach((p) => { const t = m.get(p.to) || { to: p.to, n: 0, whole: 0 }; t.n += p.n; t.whole += p.whole; m.set(p.to, t); });
+    const list = [...m.values()].filter((t) => t.n >= 5 && t.whole / t.n < 0.5).sort((a, b) => a.whole / a.n - b.whole / b.n || b.n - a.n);
+    return list[0] || null;
+  }
+
+  function travelHtml(clips, mm, mode) {
+    mode = mode || 'time';
+    const head = `<h3>Neighbourhood to neighbourhood</h3><p class="text-muted mm-ins-sub">Every clip of the last 7 days, by where it started and how far it got: the slow and broken pairs are where a repeater would help most.</p>`;
+    const t = travelPairs(clips, mm);
+    if (!t.pairs.length) return head + '<p class="text-muted">No clips yet whose first repeater and far-end observer both have a place.</p>';
+    const rows = t.froms.slice(0, 7), cols = t.tos.slice(0, 7);
+    const at = new Map(t.pairs.map((p) => [p.from + '\u0000' + p.to, p]));
+    const cell = (p) => {
+      if (!p) return '<td class="mmj-tr-empty"><span class="sr-only">none</span></td>';
+      const few = p.n < FEW;
+      const cls = mode === 'whole' ? shareClass(p.whole / p.n) : speedClass(p.median);
+      const big = mode === 'whole' ? pct(p.whole / p.n) : fmtDur(p.median);
+      const small = mode === 'whole' ? `${p.n} clip${p.n === 1 ? '' : 's'}` : `${p.whole} of ${p.n} whole`;
+      return `<td class="mmj-tr ${cls}${few ? ' mmj-tr--few' : ''}" title="${esc(`${p.from} → ${p.to}: ${fmtDur(p.median)}, ${p.whole} of ${p.n} whole${p.hops ? ', ' + p.hops : ''}`)}"><strong>${esc(big)}</strong><span>${esc(small)}</span></td>`;
+    };
+    const table = `<div class="mmj-tr-wrap"><table class="mmj-tr-table"><caption class="sr-only">From the neighbourhood of a clip's first repeater (rows) to that of the observer that heard it furthest along (columns)</caption>
+      <thead><tr><th scope="col" class="mmj-tr-corner">From ↓ to →</th>${cols.map((c) => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map((r) => `<tr><th scope="row">${esc(r)}</th>${cols.map((c) => cell(at.get(r + '\u0000' + c))).join('')}</tr>`).join('')}</tbody></table></div>`;
+    const line = (p) => `<li><strong>${esc(p.from)} → ${esc(p.to)}</strong><span class="text-muted">${esc(fmtDur(p.median))}, ${p.whole} of ${p.n} whole${p.hops ? ', ' + esc(p.hops) : ''}</span></li>`;
+    const slow = t.pairs.filter((p) => p.n >= 2).sort((a, b) => (a.whole / a.n) - (b.whole / b.n) || (b.median || 0) - (a.median || 0)).slice(0, 3);
+    const quick = t.pairs.filter((p) => p.n >= 2 && p.whole / p.n >= 0.5 && p.median != null).sort((a, b) => a.median - b.median).slice(0, 2);
+    const weak = weakInto(t.pairs);
+    const side = `<div class="mmj-side">
+      ${slow.length ? `<h4 class="mmj-h4">Slowest, or least often whole</h4><ul class="mmj-tr-list">${slow.map(line).join('')}</ul>` : ''}
+      ${weak ? `<p class="mmj-tr-weak">Into <strong>${esc(weak.to)}</strong> is the weak way: ${weak.whole} of ${weak.n} whole from anywhere. <a href="#/mediamesh-lab">Try a repeater in between in MediaMeshLab</a></p>` : ''}
+      ${quick.length ? `<h4 class="mmj-h4">Quickest</h4><ul class="mmj-tr-list">${quick.map(line).join('')}</ul>` : ''}
+      ${toggleRow('travel', [['time', 'Time'], ['whole', 'Share whole']], mode)}</div>`;
+    const key = mode === 'whole'
+      ? '<span class="mmj-sw mmj-tr--fast"></span>8 in 10 or more <span class="mmj-sw mmj-tr--mid"></span>4 to 8 in 10 <span class="mmj-sw mmj-tr--slow"></span>under 4 in 10'
+      : '<span class="mmj-sw mmj-tr--fast"></span>under a minute <span class="mmj-sw mmj-tr--mid"></span>1 to 5 min <span class="mmj-sw mmj-tr--slow"></span>over 5 min';
+    return head + `<div class="mmj-split mmj-tr-split"><div class="mmj-plot">${table}
+      <p class="text-muted mmj-key">${key} <span class="mmj-sw mmj-tr--few"></span>1 or 2 clips: a hint</p></div>${side}</div>
+      <p class="text-muted mmj-note">From: the neighbourhood of the first repeater that carried it. To: of the observer that heard it furthest along. Time: from its first piece to its last heard there, the median. Whole: every piece heard there or rebuilt with parity; a receiving app's receipt counts too.</p>`;
+  }
+
   // ---- The section and drawing --------------------------------------------------
 
   function sectionHtml() {
@@ -292,15 +379,15 @@
     return {
       afterDelivery: card('mmjVsCard'),
       afterSpeed: card('mmjWaitCard'),
-      section: sectionHtml() + `<div class="mmj-grid">${['mmjRelaysCard', 'mmjAirCard', 'mmjHopsCard', 'mmjMissingCard'].map((id) => `<div class="analytics-card mm-ins-card" id="${id}"><p class="text-muted">Loading…</p></div>`).join('')}</div>`,
+      section: sectionHtml() + `<div class="mmj-grid">${['mmjRelaysCard', 'mmjAirCard', 'mmjHopsCard', 'mmjMissingCard'].map((id) => `<div class="analytics-card mm-ins-card" id="${id}"><p class="text-muted">Loading…</p></div>`).join('')}</div>` + card('mmjTravelCard'),
     };
   }
 
   let state = null;
 
   /** Fills the six cards in el from the clips answer, and the relays. */
-  async function draw(el, data, nameOf, fetcher) {
-    const me = { el, data, nameOf, view: { wait: 'photo', relays: 'week', route: '', missing: 'all' }, relays: null };
+  async function draw(el, data, nameOf, fetcher, mm) {
+    const me = { el, data, nameOf, view: { wait: 'photo', relays: 'week', route: '', missing: 'all', travel: 'time' }, relays: null };
     if (state && state.el === el && state.onClick) el.removeEventListener('click', state.onClick);
     state = me;
     const put = (sel, html) => { const c = el.querySelector(sel); if (c) c.innerHTML = html; };
@@ -312,11 +399,12 @@
       put('#mmjAirCard', me.relays === null ? '<h3>Airtime per repeater</h3><p class="text-muted">Loading…</p>' : airtimeHtml(me.relays));
       put('#mmjHopsCard', hopsHtml(clips, nameOf, me.view.route));
       put('#mmjMissingCard', missingHtml(clips, me.view.missing, data && data.hours));
+      put('#mmjTravelCard', travelHtml(clips, mm, me.view.travel));
     };
     me.onClick = (e) => {
       const b = e.target.closest('.mmj-toggle');
       if (!b) return;
-      const k = ['wait', 'relays', 'route', 'missing'].find((n) => b.hasAttribute('data-mmj-' + n));
+      const k = ['wait', 'relays', 'route', 'missing', 'travel'].find((n) => b.hasAttribute('data-mmj-' + n));
       if (!k) return;
       me.view[k] = b.getAttribute('data-mmj-' + k);
       paint();
@@ -340,5 +428,6 @@
   root.MediaMeshJourney = {
     draw, destroy, cards, sectionHtml, fmtDur, median, quantile, receiptDots, vsReceiptsHtml, wholeTimes, timeToWholeHtml,
     relaysHtml, airtimeHtml, hopFunnel, topRoutes, hopsHtml, missingSummary, missingHtml, busyHours,
+    travelPairs, travelHtml, weakInto,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -67,6 +67,20 @@ still on the main mesh when a clip begins), less as spread evenly (collisions). 
 every clip, photos, voice, and clips sent in a busy hour (the busiest quarter of hours by
 packets). Needs 5 clips.
 
+## Neighbourhood to neighbourhood
+
+Below the four cards: every clip of the last 7 days, by the neighbourhood of the first repeater
+that carried it (rows) and of the observer that heard it furthest along (columns), the busiest
+seven each way. Each cell gives the median time from its first piece to its last heard there,
+and how many of them were whole (every piece heard there or rebuilt with parity, or a receiving
+app's receipt says so). **Share whole** shows that share instead. Under a minute is green, 1 to
+5 minutes amber, over 5 red; a pair with only 1 or 2 clips is dashed, as a hint.
+
+Beside it: the slowest pairs (least often whole first), the weak way in (the destination with
+the lowest share whole from anywhere, over 5 clips and under half), with a link to try a
+repeater in MediaMeshLab, and the quickest pairs. Areas are the first part of each node's
+nearest place; a first hop shared by repeaters in different areas isn't placed.
+
 ## Recent clips
 
 **Recent clips**, under both cards, lists every clip sent in the last 24 hours, newest first, in

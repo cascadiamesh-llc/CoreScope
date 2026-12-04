@@ -7177,3 +7177,82 @@ path.mmj-line-a, path.mmj-line-b, path.mmj-line-c { fill: none; }
 .mmt-video--post, .mmt-video--story { max-height: 520px; }
 .mmt-video--wide { width: 560px; }
 .mmt-download { text-decoration: none; }
+
+/* ---- Power: will it last the winter? (mediamesh-solar.js) ---- */
+.mmp-pick { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4px 20px; }
+.mmp-pick .mmx-pick { margin: 4px 0 12px; }
+.mmp-boards { border: 0; margin: 0 0 12px; padding: 0; min-width: 0; }
+.mmp-boards legend { font-size: 13px; color: var(--text); padding: 0; margin-bottom: 6px; }
+.mmp-other { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13px; color: var(--text); }
+.mmp-other input, .mmp-now-in input { width: 80px; min-height: 40px; box-sizing: border-box; font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--input-bg, var(--card-bg)); color: var(--text); }
+.mmp-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 4px 0 14px; }
+.mmp-tile { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--card-bg); color: var(--text); display: flex; flex-direction: column; gap: 4px; }
+.mmp-tile strong { font-size: 1.35em; color: var(--mediamesh-text-color, var(--text)); }
+.mmp-tile span { font-size: 0.82em; color: var(--text-muted); }
+.mmp-split { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.mmp-fig { flex: 2 1 420px; min-width: 0; margin: 0; }
+.mmp-fig figcaption { font-size: 0.85em; margin-bottom: 6px; }
+.mmp-chart { display: block; width: 100%; height: auto; }
+.mmp-bar { fill: color-mix(in srgb, var(--mediamesh-path-color) 70%, transparent); }
+.mmp-bar--short { fill: color-mix(in srgb, var(--status-red) 70%, transparent); }
+.mmp-use { stroke: var(--status-amber); stroke-width: 2.5; stroke-dasharray: 6 4; }
+.mmp-now { flex: 1 1 260px; min-width: 0; border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: var(--card-bg); color: var(--text); }
+.mmp-now h3 { margin: 0 0 8px; font-size: 1em; }
+.mmp-now-in { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.mmp-now-in label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.mmp-verdict { font-size: 0.9em; border-left: 3px solid var(--border); padding-left: 10px; }
+.mmp-verdict--ok { border-left-color: var(--mms-good); }
+.mmp-verdict--short { border-left-color: var(--status-red); }
+
+/* ---- Neighbourhood to neighbourhood (mediamesh-journey.js) ---- */
+.mmj-tr-split .mmj-plot { flex: 3 1 480px; }
+.mmj-tr-wrap { overflow-x: auto; }
+.mmj-tr-table { border-collapse: separate; border-spacing: 4px; font-size: 12.5px; color: var(--text); }
+.mmj-tr-table th { font-weight: 600; text-align: left; padding: 4px 6px; color: var(--text); white-space: nowrap; }
+.mmj-tr-table thead th { font-size: 11.5px; color: var(--text-muted); max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
+.mmj-tr-corner { color: var(--text-muted); font-weight: 400; }
+.mmj-tr, .mmj-tr-empty { min-width: 76px; height: 46px; border-radius: 6px; padding: 4px 6px; vertical-align: middle; text-align: center; border: 1px solid transparent; }
+.mmj-tr strong { display: block; font-size: 13px; color: var(--text); }
+.mmj-tr span { display: block; font-size: 11px; color: var(--text-muted); }
+.mmj-tr-empty { background: var(--row-hover); }
+.mmj-tr--fast { background: color-mix(in srgb, var(--status-green) 22%, transparent); }
+.mmj-tr--mid { background: color-mix(in srgb, var(--status-amber) 24%, transparent); }
+.mmj-tr--slow { background: color-mix(in srgb, var(--status-red) 24%, transparent); }
+.mmj-tr--few { border: 1.5px dashed var(--text-muted); }
+.mmj-sw.mmj-tr--few { background: transparent; }
+.mmj-tr-list { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.mmj-tr-list li { display: flex; flex-direction: column; }
+.mmj-tr-list .text-muted { font-size: 12px; }
+.mmj-tr-weak { font-size: 13px; border-left: 3px solid var(--status-red); padding-left: 10px; color: var(--text); }
+
+/* ---- Adopt a gap (mediamesh-adopt.js, on Grow the mesh) ---- */
+.mmg-acts { flex: none; align-self: center; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.mma-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.mma-filter { min-height: 36px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--card-bg); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+.mma-filter[aria-pressed="true"] { border-color: var(--mediamesh-path-color); background: color-mix(in srgb, var(--mediamesh-path-color) 16%, var(--card-bg)); }
+.mma-status { font-size: 0.78em; border-radius: 999px; padding: 1px 8px; border: 1px solid var(--border); color: var(--text-muted); white-space: nowrap; }
+.mma-status--offered, .mma-status--talking { color: var(--mediamesh-text-color, var(--text)); border-color: var(--mediamesh-path-color); }
+.mma-status--asked { color: var(--text); border-color: var(--status-amber); }
+.mma-status--building, .mma-status--up { color: var(--mms-good); border-color: var(--mms-good); }
+.mma-offer { min-height: 40px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--mediamesh-path-color); background: var(--card-bg); color: var(--text); font: inherit; font-size: 0.9em; cursor: pointer; }
+.mma-offer:hover { background: color-mix(in srgb, var(--mediamesh-path-color) 14%, var(--card-bg)); }
+.mma-link { border: 0; background: none; padding: 4px 0; min-height: 32px; font: inherit; font-size: 0.85em; color: var(--link-color, var(--accent)); cursor: pointer; text-decoration: underline; }
+.mma-offers { list-style: none; margin: 4px 0 0; padding: 0; font-size: 0.88em; display: flex; flex-direction: column; gap: 2px; }
+.mma-team select { margin-left: 6px; min-height: 32px; font: inherit; font-size: 0.9em; background: var(--input-bg, var(--card-bg)); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
+.mma-form { margin-top: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; display: flex; flex-direction: column; gap: 8px; font-size: 0.9em; }
+.mma-form p { margin: 0; }
+.mma-form > label { color: var(--text); }
+.mma-form input[type="text"] { max-width: 320px; min-height: 40px; box-sizing: border-box; font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--input-bg, var(--card-bg)); color: var(--text); }
+.mma-form fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.mma-form legend { padding: 0; margin-bottom: 4px; color: var(--text); }
+.mma-has { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; color: var(--text); }
+.mma-go { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.mma-go .text-muted { font-size: 0.88em; flex: 1 1 240px; }
+.mma-msg:empty { display: none; }
+.mma-teamnote { font-size: 0.85em; color: var(--text-muted); margin-top: 8px; }
+.mma-big { color: var(--mediamesh-text-color, var(--text)); }
+.mma-hex { fill: var(--mediamesh-path-color); fill-opacity: 0.25; stroke: var(--mediamesh-path-color); }
+.mma-hex--building, .mma-hex--up { fill: var(--mms-good); stroke: var(--mms-good); }
+.mmg-tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.mmp-other[hidden] { display: none; }
+.mmj-tr-split { align-items: flex-start; }

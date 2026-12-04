@@ -29,3 +29,26 @@ Each is worked out with a 10 m mast and the quick estimate (200 m cells,
 The tiles add up all five: people, land and water, and the single points of
 failure left. Logic and tests: `public/mediamesh-grow.js`,
 `tests/unit/test-mediamesh-grow.js`.
+
+## Adopt a gap
+
+Each move shows where it stands: **N offers to host**, **Owner asked**, **Talking**, **Being
+built**, **Up**, or **Nobody yet**. The buttons above the list show only the moves in one state.
+
+- **Offer to host** (on a spot with no repeater yet): a name to show (mesh or Discord, up to
+  40 characters) and what you've got (a roof, a balcony or high window, a tall tree, power
+  there, a radio already). Only the name and the cell the offer is in (about a kilometre
+  across, snapped on the server) are kept and shown, never an address or contact details. The
+  team reaches people on the #mediamesh channel or Discord. The browser keeps a token that takes
+  the offer back (**Take back my offer**). An offer on a spot within 3 km counts for it, since
+  spots move a little as the mesh grows.
+- Offers show on the map as a hexagon over their cell, and a tile counts them.
+- **The team** (admins) marks each offer's progress (talking, being built, up, or hidden), and
+  for a repeater already up, notes when its owner has been asked to turn radio2 on.
+
+`/api/mediamesh/offers`: GET lists them (public); POST `{gap, handle, lat, lon, has}` adds one
+(20 an hour across everyone, 20 a gap) and answers `{id, token}`; DELETE `?id=&token=` takes
+one back; PATCH (admins) `{id, status}` or `{gap, status: "asked"|"open"}`. Kept in the fork's
+own database (`mm_host_offers`), with the token only hashed. Logic and tests:
+`public/mediamesh-adopt.js`, `cmd/server/mediamesh_offers.go`,
+`tests/unit/test-mediamesh-solar-adopt.js`, `cmd/server/mediamesh_power_test.go`.

@@ -82,3 +82,31 @@ Under the wind tunnel: how each MediaMesh repeater's antenna really hears, from 
 analyzer hears, and the skyline from it. **Use this pattern in the Lab** gives that repeater its
 measured pattern as its antenna, and the map, links and tiles are worked out with it. See
 [mediamesh-xray.md](mediamesh-xray.md).
+
+## Power: will it last the winter?
+
+Under the X-ray: the solar panel and battery that keep a repeater up through the darkest month
+where it is. Pick a repeater (search box, busiest first) and its board: RAK4631 (nRF52) 8 mA,
+SenseCAP Solar (nRF52) 7 mA, Heltec V4 (ESP32-S3) 100 mA, Heltec V3 (ESP32) 95 mA,
+DX-LR30 (STM32) 14 mA, or Other (give its listening draw). These are typical figures.
+
+- **Use a day**: the listening draw all day, plus a transmit draw at the power set in the Lab
+  (10^(dBm/10) mW from about 35% efficient, at least 120 mA) for the time it transmits. That
+  time is what the observers heard it relay over the last 7 days on the main mesh and radio2,
+  at each radio's preset (`GET /api/analytics/mediamesh/power?pk=`). Only relays whose path
+  names it by its full key count, so this is at least what it uses. Changing the power in the
+  Lab changes it here.
+- **Sun**: the last year's days on a panel facing south at 45° where it is
+  (`GET /api/mediamesh/sun?lat=&lon=`, from Open-Meteo's historical weather archive, kept a
+  week), with 40% lost to angle, heat, charging and dirt. When that can't be loaded,
+  Seattle's typical months, and the page says so.
+- **Panel**: the smallest usual size whose darkest month's average day brings in a quarter
+  more than a day's use.
+- **Battery** (Ah at 3.7 V, used to 80%): the most the year's days put it behind with that
+  panel, with a fifth to spare, and at least two days' use (five with no daily sun).
+- **What's up there now?**: a panel and battery run through the last year, starting full: the
+  days it would have run empty and the first of them, or its lowest point.
+
+The 12-month chart shows a day's sun in from the panel each month against a day's use. Shade
+from trees and buildings isn't in it. Logic and tests: `public/mediamesh-solar.js`,
+`tests/unit/test-mediamesh-solar-adopt.js`; server: `cmd/server/mediamesh_power.go`.

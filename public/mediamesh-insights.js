@@ -781,7 +781,7 @@
     // #/analytics?tab=mediamesh&clip={sid} opens that clip's flight recorder
     const want = /[?&]clip=([0-9a-f]{8})\b/i.exec((root.location && root.location.hash) || '');
     if (want && root.MediaMeshClipLog && !me.openedFromLink) { me.openedFromLink = true; root.MediaMeshClipLog.open(want[1]); }
-    if (root.MediaMeshJourney) root.MediaMeshJourney.draw(el, data, nameOf, fetcher);
+    if (root.MediaMeshJourney) root.MediaMeshJourney.draw(el, data, nameOf, fetcher, mm);
     const busy = el.querySelector('#mmBusyCard');
     if (busy) {
       me.onBusy = (e) => {

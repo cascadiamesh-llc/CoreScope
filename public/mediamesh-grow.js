@@ -114,7 +114,8 @@
       .slice(0, o.max);
   }
 
-  function moveHtml(m, i, cand, goal) {
+  function moveHtml(m, i, cand, goal, extra) {
+    const x = extra || {};
     const kind = cand.node ? '<span class="mmg-kind mmg-kind--up">Already up: turn radio2 on</span>' : '<span class="mmg-kind mmg-kind--new">New repeater</span>';
     const title = cand.node ? esc(repName(cand.node)) : esc(cand.place || `${cand.lat.toFixed(4)}, ${cand.lon.toFixed(4)}`);
     const act = cand.node
@@ -123,9 +124,15 @@
     const g = m.gain;
     const links = cand.links.length ? `hears ${cand.links.slice(0, 3).map((l) => esc(repName(l.rep))).join(', ')}${cand.links.length > 3 ? ` and ${cand.links.length - 3} more` : ''}` : 'hears no MediaMesh repeater: it would stand on its own';
     const closes = g.closes.length ? ` · goes round ${g.closes.map((x) => esc(x)).join(', ')}` : '';
-    return `<li class="mmg-move"><span class="mmg-num">${i + 1}</span><div class="mmg-body"><div class="mmg-title"><strong>${title}</strong> ${kind}</div>
+    return `<li class="mmg-move"${x.hidden ? ' hidden' : ''}><span class="mmg-num">${i + 1}</span><div class="mmg-body"><div class="mmg-title"><strong>${title}</strong> ${kind} ${x.badge || ''}</div>
       <div class="mmg-why text-muted">${links}${closes}${cand.node ? '' : ` · ground ${Math.round(cand.e || 0)} m`}</div>
-      <div class="mmg-gain"><span${goal === 'people' ? ' class="mmg-goal"' : ''}><strong>+${fmtN(g.people)}</strong> people</span><span><strong>+${fmtKm2(g.km2)}</strong> km² new</span><span${goal === 'twice' ? ' class="mmg-goal"' : ''}><strong>${fmtKm2(g.twice)}</strong> km² covered twice</span><span${goal === 'water' ? ' class="mmg-goal"' : ''}><strong>${fmtKm2(g.water)}</strong> km² water</span></div></div>${act}</li>`;
+      <div class="mmg-gain"><span${goal === 'people' ? ' class="mmg-goal"' : ''}><strong>+${fmtN(g.people)}</strong> people</span><span><strong>+${fmtKm2(g.km2)}</strong> km² new</span><span${goal === 'twice' ? ' class="mmg-goal"' : ''}><strong>${fmtKm2(g.twice)}</strong> km² covered twice</span><span${goal === 'water' ? ' class="mmg-goal"' : ''}><strong>${fmtKm2(g.water)}</strong> km² water</span></div>${x.html || ''}</div><div class="mmg-acts">${act}${x.button || ''}</div></li>`;
+  }
+
+  /** Six corners round a place, r km out: an offer's cell on the map. */
+  function hexAround(lat, lon, r) {
+    const dLat = r / 111.32, dLon = r / (111.32 * Math.cos(lat * Math.PI / 180));
+    return [0, 1, 2, 3, 4, 5].map((k) => [lat + dLat * Math.sin(k * Math.PI / 3), lon + dLon * Math.cos(k * Math.PI / 3)]);
   }
 
   // ---- The page --------------------------------------------------------------
@@ -141,7 +148,10 @@
       </div>
       <div class="mmg-goals" role="group" aria-label="Plan for">${GOALS.map(([k, l], i) => `<button type="button" class="tab-btn${i === 0 ? ' active' : ''}" data-mmg-goal="${k}" aria-pressed="${i === 0}">${l}</button>`).join('')}</div>
       <div class="mmg-split">
-        <div class="mmg-list"><p class="text-muted" id="mmgStatus">Loading the mesh…</p><ol class="mmg-moves" id="mmgMoves"></ol></div>
+        <div class="mmg-list"><p class="text-muted" id="mmgStatus">Loading the mesh…</p>
+          <div class="mma-filters" id="mmaFilters" role="group" aria-label="Show moves"></div>
+          <ol class="mmg-moves" id="mmgMoves"></ol>
+          <div class="mma-teamnote" id="mmaTeam" hidden></div></div>
         <div class="mmg-side">
           <div id="mmgMap" class="mmg-map" role="img" aria-label="Map of the suggested moves over today's coverage"></div>
           <div class="mmg-tiles" id="mmgTiles"></div>
@@ -259,15 +269,30 @@
       }
     } catch (_) { /* unnamed */ }
     const baseGrid = { count, water: shown.water || null, cellKm2 };
-    let pinLayer = null;
+    let pinLayer = null, offerLayer = null;
+    const A = root.MediaMeshAdopt;
+    let offers = A ? await A.load((u) => CSApi.fetch(u).then((r) => r.json())) : null;
+    if (destroyed) return;
+    let filter = 'all', openForm = null;
+    const admin = () => !!(root.CSAuth && typeof root.CSAuth.isAdmin === 'function' && root.CSAuth.isAdmin());
     function draw() {
       const picks = greedy(baseGrid, cands, goal, 5, spofNames);
-      $('mmgMoves').innerHTML = picks.map((m, i) => moveHtml(m, i, cands[m.index], goal)).join('') || '<li class="text-muted">Nothing found that adds to the mesh.</li>';
+      const own = A ? A.ownOffers() : {};
+      const parts = picks.map((m) => (A && offers ? A.moveParts(cands[m.index], offers, { own, admin: admin(), open: openForm }) : null));
+      $('mmgMoves').innerHTML = picks.map((m, i) => moveHtml(m, i, cands[m.index], goal, parts[i] ? Object.assign({ hidden: !A.showFor(parts[i].status, filter) }, parts[i]) : null)).join('') || '<li class="text-muted">Nothing found that adds to the mesh.</li>';
+      if (A && offers && $('mmaFilters')) $('mmaFilters').innerHTML = A.filtersHtml(parts.map((p) => p.status), filter);
+      if (A && !offers && $('mmaFilters')) $('mmaFilters').innerHTML = '<span class="text-muted">Offers to host could not be loaded just now.</span>';
+      if ($('mmaTeam')) {
+        $('mmaTeam').hidden = !admin();
+        $('mmaTeam').textContent = 'Team: mark each offer\'s progress with its menu; "Hide" takes one off the page. For a repeater already up, note when its owner has been asked.';
+      }
+      const nOffers = (offers || []).filter((o) => o.kind === 'offer').length;
       const tot = picks.reduce((a, m) => ({ people: a.people + m.gain.people, km2: a.km2 + m.gain.km2, closes: a.closes.concat(m.gain.closes) }), { people: 0, km2: 0, closes: [] });
       const left = [...spofNames].filter((x) => !tot.closes.includes(x));
       $('mmgTiles').innerHTML = `<div class="mmg-tile"><div class="mmg-big mmg-accent">+${fmtN(tot.people)}</div><div class="mmg-label">people within reach, all five</div></div>
         <div class="mmg-tile"><div class="mmg-big">+${fmtKm2(tot.km2)} km²</div><div class="mmg-label">land and water</div></div>
-        <div class="mmg-tile"><div class="mmg-big">${left.length}</div><div class="mmg-label">single points of failure left (${spofNames.size} today)</div></div>`;
+        <div class="mmg-tile"><div class="mmg-big">${left.length}</div><div class="mmg-label">single points of failure left (${spofNames.size} today)</div></div>
+        ${offers ? `<div class="mmg-tile"><div class="mmg-big mma-big">${nOffers}</div><div class="mmg-label">${nOffers === 1 ? 'offer' : 'offers'} to host, ${parts.filter((p) => p && p.status === 'open').length} of the five with nobody yet</div></div>` : ''}`;
       if (map && L) {
         if (pinLayer) map.removeLayer(pinLayer);
         pinLayer = L.layerGroup().addTo(map);
@@ -275,10 +300,80 @@
           const c = cands[m.index];
           L.marker([c.lat, c.lon], { icon: L.divIcon({ className: 'mm-reach-pin', html: `<span>${i + 1}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] }), title: c.node ? repName(c.node) : (c.place || '') }).addTo(pinLayer);
         });
+        if (offerLayer) map.removeLayer(offerLayer);
+        offerLayer = L.layerGroup().addTo(map);
+        (offers || []).filter((o) => o.kind === 'offer' && Number.isFinite(o.lat) && o.lat).forEach((o) => {
+          // the cell the offer is in, about a kilometre across: never a point
+          L.polygon(hexAround(o.lat, o.lon, 0.6), { className: 'mma-hex mma-hex--' + o.status, weight: 2 }).bindTooltip(`${esc(o.handle)}: offered to host`).addTo(offerLayer);
+        });
       }
       status(`From ${cands.length} candidates: ${ups.length} main-mesh repeaters heard in the last 3 days, and ${spots.length} spots on high ground.`);
     }
+    const reload = async () => {
+      const got = await A.load((u) => CSApi.fetch(u, { cache: 'no-store' }).then((r) => r.json()));
+      if (destroyed) return;
+      if (got) offers = got;
+      draw();
+    };
+    const team = async (body) => {
+      try {
+        const r = await root.CSAuth.request('PATCH', '/api/mediamesh/offers', body);
+        if (r && r.ok === false) throw new Error();
+      } catch (_) { status('That change could not be saved: are you still signed in?'); }
+      reload();
+    };
+    const onSubmit = async (ev) => {
+      const f = ev.target.closest('[data-mma-form]');
+      if (!f || !A) return;
+      ev.preventDefault();
+      const msg = f.querySelector('.mma-msg');
+      const body = {
+        gap: f.dataset.mmaForm, handle: f.elements.handle.value.trim(),
+        lat: Number(f.dataset.lat), lon: Number(f.dataset.lon),
+        has: [...f.querySelectorAll('input[name="has"]:checked')].map((x) => x.value),
+      };
+      if (!body.handle) { msg.textContent = 'A name to show, please.'; return; }
+      f.querySelector('button[type="submit"]').disabled = true;
+      msg.textContent = 'Sending…';
+      try {
+        const r = await CSApi.fetch('/api/mediamesh/offers', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || 'not saved');
+        A.keepOwn(j.id, j.token);
+        openForm = null;
+        reload();
+      } catch (e) {
+        msg.textContent = `Not sent: ${e.message}.`;
+        f.querySelector('button[type="submit"]').disabled = false;
+      }
+    };
+    const onChange = (ev) => {
+      const sel = ev.target.closest('[data-mma-status]');
+      if (sel) team({ id: Number(sel.dataset.mmaStatus), status: sel.value });
+    };
     const onClick = (ev) => {
+      const f = ev.target.closest('[data-mma-filter]');
+      if (f) { filter = f.dataset.mmaFilter; draw(); return; }
+      const o = ev.target.closest('[data-mma-open]');
+      if (o) {
+        openForm = openForm === o.dataset.mmaOpen ? null : o.dataset.mmaOpen;
+        draw();
+        const inp = openForm && app.querySelector('.mma-form input[name="handle"]');
+        if (inp) inp.focus();
+        return;
+      }
+      const wd = ev.target.closest('[data-mma-withdraw]');
+      if (wd) {
+        const id = wd.dataset.mmaWithdraw, tok = A.ownOffers()[id];
+        wd.disabled = true;
+        CSApi.fetch(`/api/mediamesh/offers?id=${encodeURIComponent(id)}&token=${encodeURIComponent(tok || '')}`, { method: 'DELETE' })
+          .then((r) => { if (r.ok || r.status === 404) A.dropOwn(id); else status('Your offer could not be taken back just now.'); })
+          .catch(() => status('Your offer could not be taken back just now.'))
+          .then(reload);
+        return;
+      }
+      const ak = ev.target.closest('[data-mma-asked]');
+      if (ak) { team({ gap: ak.dataset.mmaAsked, status: ak.dataset.mmaOn }); return; }
       const b = ev.target.closest('[data-mmg-goal]');
       if (!b) return;
       goal = b.dataset.mmgGoal;
@@ -286,7 +381,9 @@
       draw();
     };
     app.addEventListener('click', onClick);
-    off = () => app.removeEventListener('click', onClick);
+    app.addEventListener('submit', onSubmit);
+    app.addEventListener('change', onChange);
+    off = () => { app.removeEventListener('click', onClick); app.removeEventListener('submit', onSubmit); app.removeEventListener('change', onChange); };
     draw();
   }
 
@@ -298,6 +395,6 @@
     map = null;
   }
 
-  root.MediaMeshGrow = { GOALS, greedy, candCells, upgradeCandidates, moveHtml, init, destroy };
+  root.MediaMeshGrow = { GOALS, greedy, candCells, upgradeCandidates, moveHtml, hexAround, init, destroy };
   if (typeof root.registerPage === 'function') root.registerPage('mediamesh-grow', { init, destroy });
 })(typeof window !== 'undefined' ? window : globalThis);

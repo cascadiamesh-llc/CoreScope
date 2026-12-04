@@ -149,5 +149,33 @@ test('replay: events from the flight recorder, places, what\'s relaying when', (
   assert.strictEqual(R.fmtClock(142), '2:22');
 });
 
+test('neighbourhood to neighbourhood: by the first repeater\'s area and the far-end observer\'s', () => {
+  const mm = {
+    repeaters: [{ public_key: 'aa11ff', near: 'Bothell, WA' }, { public_key: 'cc33ff', near: 'International District' }],
+    observers: [{ id: 'OBS1', name: 'Obs', near: 'Bothell' }, { id: 'obs2', name: 'Far', near: 'Rainier Valley, Seattle' }],
+  };
+  const clips = [
+    clip({ observer: 'obs1', durationS: 40 }), clip({ observer: 'obs1', durationS: 50, outcome: 'parity' }), clip({ observer: 'obs1', durationS: 30, outcome: 'partial' }),
+    clip({ path: ['cc33', 'bb22'], observer: 'obs2', durationS: 900, outcome: 'partial', hops: 6 }),
+    clip({ path: ['cc33'], observerName: 'Far', durationS: 700, outcome: 'partial', delivery: { recipients: 1, whole: 1 }, hops: 4 }),
+    clip({ path: ['ee55'], observer: 'obs1' }), // its first repeater has no place
+    clip({ observer: 'nobody', observerName: 'Nobody' }),
+  ];
+  const t = J.travelPairs(clips, mm);
+  assert.deepStrictEqual(t.froms, ['Bothell', 'International District']);
+  const b = t.pairs.find((p) => p.from === 'Bothell');
+  assert.deepStrictEqual([b.to, b.n, b.whole, b.median], ['Bothell', 3, 2, 40]);
+  const id = t.pairs.find((p) => p.from === 'International District');
+  assert.deepStrictEqual([id.to, id.n, id.whole, id.median, id.hops], ['Rainier Valley', 2, 1, 800, '4 to 6 hops']);
+  const h = J.travelHtml(clips, mm, 'time');
+  assert.ok(h.includes('mmj-tr--fast') && h.includes('mmj-tr--slow mmj-tr--few') && h.includes('>40 s<') && h.includes('2 of 3 whole'), h);
+  assert.ok(J.travelHtml(clips, mm, 'whole').includes('>67%<'));
+  assert.ok(J.travelHtml([], mm).includes('No clips yet'));
+  const weak = J.weakInto([{ to: 'X', n: 4, whole: 0 }, { to: 'X', n: 6, whole: 2 }, { to: 'Y', n: 9, whole: 8 }]);
+  assert.deepStrictEqual([weak.to, weak.n, weak.whole], ['X', 10, 2]);
+  assert.ok(J.cards().section.includes('id="mmjTravelCard"'));
+  assert.ok(pub('mediamesh-insights.js').includes('MediaMeshJourney.draw(el, data, nameOf, fetcher, mm)'));
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
