@@ -69,8 +69,8 @@ func ensureMMOffers(db *sql.DB) error {
 	return err
 }
 
-// snapCell: a place to the middle of its cell, about 1.1 km each way.
-func snapCell(lat, lon float64) (float64, float64) {
+// offerCell: a place to the middle of its cell, about 1.1 km each way.
+func offerCell(lat, lon float64) (float64, float64) {
 	dLon := offerCellLat / math.Max(0.2, math.Cos(lat*math.Pi/180))
 	round := func(v, step float64) float64 { return math.Round((math.Floor(v/step)+0.5)*step*1e5) / 1e5 }
 	return round(lat, offerCellLat), round(lon, dLon)
@@ -142,7 +142,7 @@ func addOffer(db *sql.DB, gap, handle string, lat, lon float64, has []string, no
 		return 0, "", err
 	}
 	tok := hex.EncodeToString(b)
-	slat, slon := snapCell(lat, lon)
+	slat, slon := offerCell(lat, lon)
 	at := now.UTC().Format(time.RFC3339)
 	res, err := db.Exec(`INSERT INTO mm_host_offers (gap, kind, handle, lat, lon, has, status, token, at, updated) VALUES (?, 'offer', ?, ?, ?, ?, 'offered', ?, ?, ?)`,
 		gap, handle, slat, slon, strings.Join(has, ","), tokenHash(tok), at, at)

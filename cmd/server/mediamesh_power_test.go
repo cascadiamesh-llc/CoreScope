@@ -71,8 +71,8 @@ func TestOfferChecks(t *testing.T) {
 	if !validGap("rep:1ea5") || !validGap("spot:47.53,-122.03") || validGap("x") || validGap("") {
 		t.Fatal("gap keys")
 	}
-	lat, lon := snapCell(47.6123, -122.3311)
-	lat2, lon2 := snapCell(47.6149, -122.3290)
+	lat, lon := offerCell(47.6123, -122.3311)
+	lat2, lon2 := offerCell(47.6149, -122.3290)
 	if lat != lat2 || lon != lon2 {
 		t.Fatalf("one cell: %v,%v vs %v,%v", lat, lon, lat2, lon2)
 	}
