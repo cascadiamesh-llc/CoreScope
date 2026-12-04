@@ -137,6 +137,15 @@ test('antenna and power: closed by default, opened under the repeater by its but
   assert.ok(omni.includes('model\'s guess') && omni.includes('data-mml-reset="r0"') && !omni.includes('Pointing toward'), 'an existing one starts as the model\'s guess');
   assert.ok(omni.includes('value="22" data-mml-field="txDbm"') && omni.includes('22 dBm (158 mW)'));
   assert.ok(omni.includes('max="37"') && omni.includes('37 dBm (5 W)'), 'up to 5 W');
+  assert.ok(!omni.includes('data-mml-ant="measured"'), 'Measured only with an X-ray pattern');
+  const pat = [0, null, null, -6, null, null, 4, null, null, 2, null, null];
+  const withX = L.tunePanelHtml(M, 'r0', { lat: 47.6, lon: -122.3 }, null, true, pat);
+  assert.ok(withX.includes('data-mml-ant="measured" aria-pressed="false"'), 'offered once measured');
+  const usedX = L.tunePanelHtml(M, 'r0', { lat: 47.6, lon: -122.3 }, { antenna: 'measured', pattern: pat }, true);
+  assert.ok(usedX.includes('data-mml-ant="measured" aria-pressed="true"') && usedX.includes('Antenna X-ray'), 'in use');
+  assert.strictEqual(L.tuneSummary(M, { lat: 47.6, lon: -122.3 }, { antenna: 'measured', pattern: pat }), 'Measured pattern 2 dBi · 22 dBm');
+  const lab = pub('mediamesh-lab.js');
+  assert.ok(lab.includes('<h2>Antenna X-ray</h2>') && lab.indexOf('id="mmlWind"') < lab.indexOf('id="mmlXray"'), 'under the wind tunnel');
 });
 
 test('MediaMesh repeaters: their height in the row (the owner\'s where known), antenna and power to open', () => {

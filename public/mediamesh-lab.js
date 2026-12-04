@@ -156,7 +156,7 @@
   function tuneSummary(M, rep, tune) {
     if (!M || !M.tuneFull) return '';
     const t = M.tuneFull(rep, tune), a = M.antennaOf(t.antenna);
-    return `${a.label} ${t.gainDbi} dBi${a.beamDeg ? ` toward ${Math.round(t.bearingDeg)}°` : ''} · ${t.txDbm} dBm`;
+    return `${a.measured ? 'Measured pattern' : a.label} ${t.gainDbi} dBi${a.beamDeg ? ` toward ${Math.round(t.bearingDeg)}°` : ''} · ${t.txDbm} dBm`;
   }
 
   /** The button that opens and closes a repeater's antenna and power. */
@@ -169,16 +169,17 @@
    * type, gain and (one that points) its bearing, the power, and what goes
    * into the air. existing: a MediaMesh repeater, whose settings start as
    * the model's guess. */
-  function tunePanelHtml(M, key, rep, tune, existing) {
+  function tunePanelHtml(M, key, rep, tune, existing, measured) {
     if (!M || !M.tuneFull) return '';
     const t = M.tuneFull(rep, tune), a = M.antennaOf(t.antenna);
+    const hasPattern = !!(measured || t.pattern);
     const mw = Math.round(Math.pow(10, t.txDbm / 10));
     const id = (f) => `mml-${f}-${key}`;
     return `<div class="mml-tune" data-mml-panel="${key}">
       ${existing ? '<p class="text-muted mml-tune-note">The analyzer can\'t read a repeater\'s antenna, so these start as the model\'s guess for every repeater. Set them to what\'s really up there to see what it would change.</p>' : ''}
       <div class="mml-tune-group" role="group" aria-label="Antenna">
         <span class="mml-tune-label">Antenna</span>
-        <div class="mml-tune-types">${M.ANTENNAS.map((x) => `<button type="button" class="mml-tune-type" data-mml-ant="${x.id}" aria-pressed="${x.id === t.antenna}">${esc(x.label)}</button>`).join('')}</div>
+        <div class="mml-tune-types">${M.ANTENNAS.filter((x) => !x.measured || hasPattern).map((x) => `<button type="button" class="mml-tune-type" data-mml-ant="${x.id}" aria-pressed="${x.id === t.antenna}">${esc(x.label)}</button>`).join('')}</div>
         <span class="text-muted mml-tune-hint">${esc(a.hint)}</span>
       </div>
       <div class="mml-tune-row">
@@ -240,7 +241,7 @@
       <label class="mml-added-h"><input type="number" min="2" inputmode="numeric" value="${M.antennaHeight(r)}" data-mml-rheight="${i}" aria-label="Antenna height of ${esc(repName(r))}, metres above the ground"> m up</label>
       ${tuneButton(key, repName(r), open)}
       <button type="button" class="mml-x" data-mml-down="${i}" aria-label="Take down ${esc(repName(r))}" title="Take down ${esc(repName(r))}">${X_ICON}</button></div>
-      ${open ? tunePanelHtml(M, key, r, tune, true) : ''}</div>`;
+      ${open ? tunePanelHtml(M, key, r, tune, true, o.measured && o.measured[r.public_key]) : ''}</div>`;
       }).join('')
         : `<p class="text-muted mml-note">${q ? 'None by that name.' : 'All taken down.'}</p>`);
     return offHtml + `<div class="mml-reps">${onHtml}</div>`;
@@ -248,7 +249,7 @@
 
   // ---- The page --------------------------------------------------------------
 
-  let map = null, destroyed = false, off = null;
+  let map = null, destroyed = false, off = null, xrayOff = null;
 
   function pageHtml() {
     return `<div class="mml-page">
@@ -283,6 +284,8 @@
           <h2>Wind tunnel</h2>
           <p class="text-muted mml-note">The same clips sent again 200 times each, through the mesh as changed above and with the radio2 preset and repair below: how many arrive whole, how long they take and the airtime they use, now and as changed. A rough model, best for comparing.</p>
           <div id="mmlWind"></div>
+          <h2>Antenna X-ray</h2>
+          <div id="mmlXray"></div>
         </div>
       </div>
     </div>`;
@@ -328,6 +331,8 @@
     // cov's grid; baseRasters: one at another height, before the antenna).
     const tunes = new Array(n).fill(null), baseRasters = new Array(n).fill(null), tunedRasters = new Array(n).fill(null);
     let openKey = null, covNowCache = null;
+    // Patterns the Antenna X-ray measured, by public key.
+    const measured = {};
     const tuneOf = (r) => {
       if (!r) return null;
       if (r.tune) return r.tune;
@@ -335,7 +340,7 @@
       return i >= 0 ? tunes[i] : null;
     };
 
-    const showReps = () => { $('mmlReps').innerHTML = repListHtml(placed, down, $('mmlSearch').value, { M, tunes, openKey }); };
+    const showReps = () => { $('mmlReps').innerHTML = repListHtml(placed, down, $('mmlSearch').value, { M, tunes, openKey, measured }); };
     const showAdded = () => { $('mmlAdded').innerHTML = addedHtml(plans, openKey, M); };
     // The coverage with every MediaMesh repeater as changed.
     const covNow = () => {
@@ -355,6 +360,29 @@
     };
     showReps();
     showAdded();
+
+    // The Antenna X-ray (mediamesh-xray.js): how each repeater's antenna
+    // really hears, and its pattern used here as its antenna.
+    const X = root.MediaMeshXray;
+    if (X && M && M.tuneFull && $('mmlXray')) {
+      xrayOff = X.init(app, mm, {
+        container: $('mmlXray'),
+        onPattern: (r, pattern) => { if (r && pattern) measured[r.public_key] = pattern; if (openKey && openKey[0] === 'r') showReps(); },
+        onUse: (r, pattern) => {
+          const i = placed.findIndex((x) => x.public_key === r.public_key);
+          if (i < 0 || !pattern) return false;
+          measured[r.public_key] = pattern;
+          tunes[i] = Object.assign({}, tunes[i], { antenna: 'measured', pattern, gainDbi: M.antennaOf('measured').gainDbi });
+          openKey = null;
+          openTune('r' + i, true);
+          retuneRep(i, false);
+          $('mmlStatus').textContent = `${repName(placed[i])} now has its measured pattern: the map, the links and the tiles above are worked out with it.`;
+          const top = $('mmlMap');
+          if (top && top.scrollIntoView) top.scrollIntoView({ block: 'start', behavior: 'smooth' });
+          return true;
+        },
+      });
+    }
 
     // the map
     let overlay = null;
@@ -658,7 +686,13 @@
       const ant = t.closest('[data-mml-ant]');
       if (ant && M && M.antennaOf) {
         const panel = ant.closest('[data-mml-panel]');
-        if (panel) tuneSet(panel.dataset.mmlPanel, { antenna: ant.dataset.mmlAnt, gainDbi: M.antennaOf(ant.dataset.mmlAnt).gainDbi });
+        if (panel) {
+          const key = panel.dataset.mmlPanel, a = M.antennaOf(ant.dataset.mmlAnt);
+          const r = key[0] === 'r' ? placed[Number(key.slice(1))] : null;
+          const patch = { antenna: a.id, gainDbi: a.gainDbi };
+          if (a.measured) patch.pattern = (r && measured[r.public_key]) || (r && tunes[Number(key.slice(1))] && tunes[Number(key.slice(1))].pattern) || null;
+          tuneSet(key, patch);
+        }
         return;
       }
       const rs = t.closest('[data-mml-reset]');
@@ -737,6 +771,8 @@
     destroyed = true;
     if (off) off();
     off = null;
+    if (xrayOff) xrayOff();
+    xrayOff = null;
     if (map) map.remove();
     map = null;
   }

@@ -1912,7 +1912,12 @@
     { id: 'yagi', label: 'Yagi', gainDbi: 11, beamDeg: 50, hint: 'Points one way: 9–14 dBi, about a 50° beam.' },
     { id: 'panel', label: 'Panel', gainDbi: 9, beamDeg: 65, hint: 'A flat panel: 8–10 dBi, about a 65° beam.' },
     { id: 'sector', label: 'Sector', gainDbi: 13, beamDeg: 90, hint: 'A sector: 12–15 dBi, about a 90° beam.' },
+    // Its Antenna X-ray (mediamesh-xray.js): the model's omni, then each
+    // direction as much up or down as it's heard. Offered only for a
+    // repeater with one; tune.pattern holds it.
+    { id: 'measured', label: 'Measured', gainDbi: 2, beamDeg: 0, measured: true, hint: "Its Antenna X-ray: the model's omni, then each direction up or down by what's heard that way, smoothly between them. Directions with too few neighbours stay as the omni." },
   ];
+  const MEASURED_MAX_DB = 12;
   const FRONT_TO_BACK_DB = 20;
   const antennaOf = (id) => ANTENNAS.find((a) => a.id === id) || ANTENNAS[0];
 
@@ -1928,6 +1933,7 @@
     return {
       heightM: num(t.heightM, d.heightM), txDbm: num(t.txDbm, d.txDbm), gainDbi: num(t.gainDbi, d.gainDbi), cableDb: num(t.cableDb, d.cableDb),
       antenna: antennaOf(t.antenna).id, bearingDeg: ((num(t.bearingDeg, 0) % 360) + 360) % 360,
+      pattern: Array.isArray(t.pattern) && t.pattern.length === 12 ? t.pattern.map((v) => (v != null && Number.isFinite(Number(v)) ? Number(v) : null)) : null,
     };
   }
 
@@ -1955,9 +1961,20 @@
    * 36.814 draws a sector). 0 for an omni. */
   function patternDb(tune, azDeg) {
     const a = antennaOf(tune && tune.antenna);
+    if (a.measured) return measuredDb(tune && tune.pattern, azDeg);
     if (!a.beamDeg) return 0;
     const off = Math.abs(((((azDeg - (Number(tune.bearingDeg) || 0)) % 360) + 540) % 360) - 180);
     return -Math.min(12 * (off / a.beamDeg) * (off / a.beamDeg), FRONT_TO_BACK_DB);
+  }
+
+  /** A measured pattern (12 values in dB, every 30° from north; null where
+   * there's nothing to go by, taken as 0) at a bearing: straight between the
+   * two nearest, held to ±MEASURED_MAX_DB. */
+  function measuredDb(pattern, azDeg) {
+    if (!Array.isArray(pattern) || pattern.length !== 12) return 0;
+    const v = (k) => { const x = Number(pattern[((k % 12) + 12) % 12]); return pattern[((k % 12) + 12) % 12] == null || !Number.isFinite(x) ? 0 : Math.max(-MEASURED_MAX_DB, Math.min(MEASURED_MAX_DB, x)); };
+    const f = ((((azDeg % 360) + 360) % 360) / 30), k = Math.floor(f), w = f - k;
+    return v(k) * (1 - w) + v(k + 1) * w;
   }
 
   /** Compass bearing from one place to another, degrees from north. */
@@ -1988,7 +2005,8 @@
    */
   function retuneRaster(cov, raster, rep, tune) {
     if (!raster || !raster.data || !tune) return raster;
-    const delta = tuneDeltaDb(rep, tune), t = tuneFull(rep, tune), beam = antennaOf(t.antenna).beamDeg;
+    const delta = tuneDeltaDb(rep, tune), t = tuneFull(rep, tune), ant = antennaOf(t.antenna);
+    const beam = ant.beamDeg || (ant.measured && t.pattern ? 1 : 0);
     if (!beam && Math.abs(delta) < 0.05) return raster;
     const b = cov.bounds, cl = (b.north - b.south) / cov.height, cw = (b.east - b.west) / cov.width;
     const kx = M_PER_DEG_LAT * Math.cos(rep.lat * Math.PI / 180);
@@ -3557,7 +3575,7 @@
     clutterLossDb, setField, setFieldOn, isFieldOn, getField, fieldDbFor, placeLossDb, fitField, fieldSolve, measuredOf, fieldText, fieldBand, adjustCov, FIELD_RGB, loadFieldPoints, fieldPoints, hexCorners, hexBand, session,
     backboneWeight, backboneTip, areaHistory, footprint, coverageImage, legendGradient,
     growthSteps, presentAt, antennaHeight, knownHeightM, KNOWN_HEIGHTS, coverageCanvas, canvasOverlay, whatIfBase, whatIfDefaults, whatIfJob, whatIfCoverage, whatIfCanvas, cellAreaKm2, coveredKm2, unionKm2, repAreasKm2, repOnlyKm2, predictedLinks, meshEvidence, meshCells, meshRows, meshCanvas, meshPalette, groundCoverage, learnFromField, applyLearned, confidenceCells, confidenceCanvas, learnedTop, learnedHtml, LEARN, meshStatsHtml, meshTableHtml, MESH_OFTEN, planGain, plansGainKm2, planLinks, planHtml, PLAN_RGB,
-    ANTENNAS, antennaOf, tuneDefaults, tuneFull, tuneChanged, eirpDbm, tuneDeltaDb, patternDb, bearingDeg, linkTuneDb, retuneRaster, rasterOnto,
+    ANTENNAS, antennaOf, tuneDefaults, tuneFull, tuneChanged, eirpDbm, tuneDeltaDb, patternDb, measuredDb, bearingDeg, linkTuneDb, retuneRaster, rasterOnto,
     repNotes, repArea, repGroups, repSummaryHtml, repPanelHtml, repAction, assumptionsHtml, linkRows, linksTableHtml, init,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

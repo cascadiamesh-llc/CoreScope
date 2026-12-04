@@ -1127,6 +1127,28 @@ function cellAt(cov, lat, lon) {
     assert.strictEqual(raster.data[5], 0, 'the original untouched');
   });
 
+  await test('a measured pattern (Antenna X-ray) as the antenna', () => {
+    const pattern = [0, null, null, -6, null, null, 4, null, null, 20, null, null];
+    const t = { antenna: 'measured', pattern };
+    assert.strictEqual(M.patternDb(t, 0), 0);
+    assert.strictEqual(M.patternDb(t, 90), -6, 'east, measured');
+    assert.strictEqual(M.patternDb(t, 75), -3, 'half way to an empty sector: as the omni there');
+    assert.strictEqual(M.patternDb(t, 180), 4);
+    assert.strictEqual(M.patternDb(t, 270), 12, 'held to ±12 dB');
+    assert.strictEqual(M.patternDb({ antenna: 'measured' }, 90), 0, 'no pattern: the omni');
+    assert.deepStrictEqual(M.tuneFull({ lat: 0, lon: 0 }, t).pattern, pattern);
+    assert.strictEqual(M.tuneFull({ lat: 0, lon: 0 }, { pattern: [1, 2] }).pattern, null, 'twelve or none');
+    assert.ok(M.tuneChanged({ lat: 0, lon: 0 }, t));
+    assert.ok(!M.ANTENNAS.find((a) => a.id === 'measured').beamDeg);
+    const cov = { bounds: { north: 0.003, south: -0.003, west: -0.003, east: 0.003 }, width: 3, height: 3 };
+    const raster = { col0: 0, row0: 0, w: 3, h: 3, data: new Int16Array(9) };
+    const r = M.retuneRaster(cov, raster, { lat: 0, lon: 0 }, t);
+    assert.notStrictEqual(r, raster);
+    assert.strictEqual(r.data[5], -60, 'east: -6 dB, in tenths');
+    assert.strictEqual(r.data[7], 40, 'south: +4 dB');
+    assert.strictEqual(r.data[1], 0, 'north');
+  });
+
   await test('one repeater\'s coverage laid onto the whole grid', () => {
     const cov = { bounds: { north: 0.003, south: -0.003, west: -0.003, east: 0.003 }, width: 3, height: 3 };
     const single = { bounds: { north: 0.003, south: -0.003, west: -0.001, east: 0.003 }, width: 2, height: 3,

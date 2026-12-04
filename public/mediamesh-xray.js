@@ -153,6 +153,12 @@
     return `It isn't the even ${kind}${gain} the coverage map assumes: ${fmtDb(worst.med)} toward the ${DIRS[worst.k]}, ${Math.round(spread)} dB between its best and worst directions.`;
   }
 
+  /** The pattern to use as an antenna: each sector's dB, null where too few
+   * neighbours (the model's omni there). */
+  function patternOf(x) {
+    return x.sectors.map((s) => (s.med == null ? null : Math.round(s.med * 10) / 10));
+  }
+
   // ---- Polar plot -------------------------------------------------------------
 
   const C0 = 200, R0 = 110, K_DB = 8, R_MAX = 190;
@@ -311,10 +317,12 @@
 
   // ---- The card ---------------------------------------------------------------
 
-  function cardHtml() {
-    return `<div class="analytics-row"><div class="analytics-card flex-1 mmx-card" id="mmXray">
-      <h3>Antenna X-ray <span class="mmx-new">NEW</span></h3>
-      <p class="text-muted mm-ins-sub">How each repeater's antenna really hears, worked out from links the analyzer already hears. Every neighbour heard is a direction and a strength; against what its distance, the terrain and both antenna heights say it should be, what's left in each direction draws the antenna's pattern. Radio2 shares the antenna with the main mesh, so all its links count.</p>
+  /** The card's inside; bare (no card or heading of its own) for a page
+   * that gives it a heading, as MediaMeshLab does. */
+  function cardHtml(bare) {
+    return `${bare ? '<div class="mmx-card mmx-card--bare" id="mmXray">' : `<div class="analytics-row"><div class="analytics-card flex-1 mmx-card" id="mmXray">
+      <h3>Antenna X-ray <span class="mmx-new">NEW</span></h3>`}
+      <p class="text-muted ${bare ? 'mml-note' : 'mm-ins-sub'}">How each repeater's antenna really hears, worked out from links the analyzer already hears. Every neighbour heard is a direction and a strength; against what its distance, the terrain and both antenna heights say it should be, what's left in each direction draws the antenna's pattern. Radio2 shares the antenna with the main mesh, so all its links count.</p>
       <div class="mmx-pick">
         <label for="mmxRep">Repeater</label>
         <div class="mmx-combo">
@@ -328,7 +336,7 @@
         </div>
       </div>
       <div class="mmx-body" id="mmxBody" aria-live="polite"><p class="text-muted">Pick a repeater.</p></div>
-    </div></div>`;
+    </div>${bare ? '' : '</div>'}`;
   }
 
   function patternHtml(st) {
@@ -365,7 +373,7 @@
       <div class="mmx-side">
         <div class="mmx-head"><h4>${esc(rep.name || rep.public_key.slice(0, 8))}</h4><span class="text-muted">${rep.near ? esc(rep.near) + ' · ' : ''}${x.points.length} neighbour${x.points.length === 1 ? '' : 's'} with a place and an SNR, ${fmtN(total)} packets${x.skipped ? ` · ${x.skipped} without terrain under them left out` : ''}</span></div>
         <div class="mmx-verdicts">${cards}</div>
-        <p class="mmx-model">${esc(againstModel(x, rep, M))} <a href="#/mediamesh-lab">Open MediaMeshLab</a> to try another antenna there.</p>
+        <div class="mmx-model"><span>${esc(againstModel(x, rep, M))}</span>${st.onUse && x.sectors.some((s) => s.med != null) ? `<button type="button" class="tab-btn mmx-use" data-mmx-use>${st.used === rep.public_key ? 'Using its pattern above' : 'Use this pattern in the Lab'}</button>` : st.onUse ? '' : ' <a href="#/mediamesh-lab">Open MediaMeshLab</a> to try another antenna there.'}</div>
         <h4 class="mmj-h4">Furthest from expected</h4>
         <div class="mm-ins-scroll"><table class="analytics-table mm-ins-table mmx-table"><thead><tr><th scope="col">Neighbour</th><th scope="col">Toward</th><th scope="col" class="mm-ins-num">Away</th><th scope="col" class="mm-ins-num">SNR</th><th scope="col" class="mm-ins-num">Against expected</th><th scope="col" class="mm-ins-num">Packets</th><th scope="col">Measured</th></tr></thead><tbody>${rows}</tbody></table></div>
         <p class="text-muted mmj-note">${sameWay}</p>
@@ -415,14 +423,18 @@
     const reps = (mm.repeaters || []).filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lon) && !r.position_from_name)
       .sort((a, b) => (b.media_relayed_7d || 0) - (a.media_relayed_7d || 0) || String(a.name || '').localeCompare(String(b.name || '')));
     if (!reps.length) return () => {};
-    const anchor = el.querySelector('#mmCoverageCard');
-    const row = anchor && anchor.closest('.analytics-row');
-    if (row) row.insertAdjacentHTML('afterend', cardHtml());
-    else el.insertAdjacentHTML('beforeend', cardHtml());
-    const card = el.querySelector('#mmXray');
+    const o = opts || {};
+    if (o.container) o.container.innerHTML = cardHtml(true);
+    else {
+      const anchor = el.querySelector('#mmCoverageCard');
+      const row = anchor && anchor.closest('.analytics-row');
+      if (row) row.insertAdjacentHTML('afterend', cardHtml());
+      else el.insertAdjacentHTML('beforeend', cardHtml());
+    }
+    const card = (o.container || el).querySelector('#mmXray');
     const input = card.querySelector('#mmxRep'), list = card.querySelector('#mmxRepList'), body = card.querySelector('#mmxBody');
     const get = (opts && opts.fetch) || ((u) => root.CSApi.fetch(u).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }));
-    const st = { rep: null, view: 'pattern', dots: true, x: null, h: null, elevAt: null, M, repGround: NaN, seq: 0 };
+    const st = { rep: null, view: 'pattern', dots: true, x: null, h: null, elevAt: null, M, repGround: NaN, seq: 0, onUse: o.onUse || null, used: null };
     let active = -1, shown = [];
     let destroyed = false;
 
@@ -463,6 +475,7 @@
       st.repGround = terrain.elevAt(r.lat, r.lon);
       if (!Number.isFinite(st.repGround)) { body.innerHTML = '<p class="text-muted">The elevation tiles for this spot couldn\'t be loaded.</p>'; return; }
       st.x = links.length ? analyse(r, links, terrain.elevAt, M) : null;
+      if (st.x && o.onPattern) { try { o.onPattern(r, patternOf(st.x)); } catch (_) { /* the page's */ } }
       // the skyline is the slow part: after the pattern is up
       draw();
       await new Promise((res) => setTimeout(res, 0));
@@ -494,6 +507,10 @@
     const onClick = (e) => {
       const opt = e.target.closest('[data-mmx-i]');
       if (opt) { pick(shown[Number(opt.dataset.mmxI)]); return; }
+      if (e.target.closest('[data-mmx-use]') && st.onUse && st.x && st.rep) {
+        if (st.onUse(st.rep, patternOf(st.x)) !== false) { st.used = st.rep.public_key; draw(); }
+        return;
+      }
       const v = e.target.closest('[data-mmx-view]');
       if (v) {
         st.view = v.dataset.mmxView;
@@ -518,5 +535,5 @@
     };
   }
 
-  root.MediaMeshXray = { analyse, sectorOf, sectorClass, verdicts, verdictText, againstModel, polarSvg, horizon, sight, horizonSvg, cardHtml, patternHtml, horizonHtml, init, median, SECTOR, JUDGE_N };
+  root.MediaMeshXray = { analyse, patternOf, sectorOf, sectorClass, verdicts, verdictText, againstModel, polarSvg, horizon, sight, horizonSvg, cardHtml, patternHtml, horizonHtml, init, median, SECTOR, JUDGE_N };
 })(typeof window !== 'undefined' ? window : globalThis);

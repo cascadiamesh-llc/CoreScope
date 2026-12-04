@@ -630,8 +630,6 @@
     if (window.ObserverSetup) window.ObserverSetup.bind(el);
     initMediaMeshCoverage(el, Array.isArray(mm.repeaters) ? mm.repeaters : [], Array.isArray(mm.links) ? mm.links : [],
       Array.isArray(mm.backbone) ? mm.backbone : []);
-    if (_mmXrayDestroy) { try { _mmXrayDestroy(); } catch (_) { /* gone */ } _mmXrayDestroy = null; }
-    if (window.MediaMeshXray) _mmXrayDestroy = window.MediaMeshXray.init(el, mm);
     showMediaMeshMilestone(el, mediaMeshMilestone(mm, null, Date.now()));
     if (window.MediaMeshInsights) window.MediaMeshInsights.init(el, mm);
     if (window.MediaMeshRecap) window.MediaMeshRecap.init(el, mm);
@@ -710,7 +708,6 @@
   }
 
   let _mmCoverageDestroy = null;
-  let _mmXrayDestroy = null;
   function initMediaMeshCoverage(el, reps, links, backbone) {
     if (_mmCoverageDestroy) { try { _mmCoverageDestroy(); } catch (_) { /* ignore */ } _mmCoverageDestroy = null; }
     const card = el.querySelector('#mmCoverageCard');

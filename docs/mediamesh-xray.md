@@ -1,8 +1,9 @@
 # Antenna X-ray, Horizon view and the growth video
 
-Three things on the MediaMesh tab of Analytics: a card under the coverage map
-with two views of one repeater (**Pattern** and **Horizon**), and **Make a
-video** beside the coverage map's **Play growth**.
+**Antenna X-ray**, with two views of one repeater (**Pattern** and
+**Horizon**), is on the MediaMeshLab page, under the wind tunnel, where its
+pattern can be used as that repeater's antenna. **Make a video** is on the
+MediaMesh tab, beside the coverage map's **Play growth**.
 
 ## Antenna X-ray (Pattern)
 
@@ -44,6 +45,15 @@ says so: their masts, which the model takes as 10 m unless the owner gave a
 height, may be why. Then one line against the omni (or the antenna set in
 MediaMeshLab) the coverage map assumes, and the links furthest from
 expected.
+
+**Using it in the Lab.** **Use this pattern in the Lab** gives the repeater a
+**Measured** antenna in MediaMeshLab (`antenna: "measured"` and its 12
+sector values in its tune): the model's omni, then each direction up or down
+by what's heard that way, straight between sector centres, held to ±12 dB;
+sectors with too few neighbours stay as the omni. Its coverage, its links to
+added repeaters and the tiles are worked out again with it, and its panel
+opens. Once a repeater has been X-rayed, **Measured** is also among the
+antenna types in its panel, beside Omni, Yagi and the rest.
 
 ## Horizon view
 

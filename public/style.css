@@ -7134,7 +7134,12 @@ path.mmj-line-a, path.mmj-line-b, path.mmj-line-c { fill: none; }
 .mmx-verdict--strong strong { color: var(--mediamesh-text-color); }
 .mmx-verdict--weak strong { color: var(--status-amber-text); }
 .mmx-verdict--few strong { color: var(--text-muted); }
-.mmx-model { margin: 0; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; line-height: 1.45; }
+.mmx-model { margin: 0; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; line-height: 1.45; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; }
+.mmx-model > span { flex: 1 1 320px; }
+.mmx-use { white-space: nowrap; }
+.mmx-card--bare .mmx-pick { margin-top: 4px; }
+.mml-main .mmx-grid { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1500px) { .mml-main .mmx-grid { grid-template-columns: minmax(280px, 420px) minmax(0, 1fr); } }
 .mmx-table td { white-space: nowrap; }
 .mmx-diff.is-up { color: var(--mediamesh-text-color); font-weight: 600; }
 .mmx-diff.is-down { color: var(--status-amber-text); font-weight: 600; }

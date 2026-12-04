@@ -132,5 +132,22 @@ test('the card: verdicts, the table and the horizon text', () => {
   assert.ok(/60 m<\/div><div class="mm-ins-label">antenna above sea level \(50 m ground \+ 10 m up\)/.test(hz), hz.slice(0, 2000));
 });
 
+test('the pattern to use, and the button to use it in the Lab', () => {
+  const x = X.analyse(rep, ring((b) => (b > 255 && b < 285 ? -6 : 0)), flat, M);
+  const p = X.patternOf(x);
+  assert.strictEqual(p.length, 12);
+  assert.ok(Math.abs(p[9] + 6) < 0.6 && Math.abs(p[0]) < 0.6);
+  const few = X.patternOf(X.analyse(rep, ring(() => 0).filter((l) => l.name.startsWith('n2-')), flat, M));
+  assert.strictEqual(few[0], 0, 'three links: judged');
+  assert.strictEqual(few[6], null, 'none: left to the model');
+  const st = { x, rep, M, dots: true, repGround: 50 };
+  assert.ok(!/data-mmx-use/.test(X.patternHtml(st)) && /Open MediaMeshLab/.test(X.patternHtml(st)), 'on its own: a link to the Lab');
+  st.onUse = () => true;
+  assert.ok(/data-mmx-use>Use this pattern in the Lab</.test(X.patternHtml(st)));
+  st.used = rep.public_key;
+  assert.ok(/Using its pattern above/.test(X.patternHtml(st)));
+  assert.ok(/class="mmx-card mmx-card--bare"/.test(X.cardHtml(true)) && !/analytics-card/.test(X.cardHtml(true)));
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

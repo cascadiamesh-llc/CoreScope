@@ -75,3 +75,10 @@ A rough model, best for comparing:
 
 Logic and tests: `public/mediamesh-lab.js`, `public/mediamesh-windtunnel.js`,
 `tests/unit/test-mediamesh-lab.js`, `tests/unit/test-mediamesh-windtunnel.js`.
+
+## Antenna X-ray
+
+Under the wind tunnel: how each MediaMesh repeater's antenna really hears, from the links the
+analyzer hears, and the skyline from it. **Use this pattern in the Lab** gives that repeater its
+measured pattern as its antenna, and the map, links and tiles are worked out with it. See
+[mediamesh-xray.md](mediamesh-xray.md).
