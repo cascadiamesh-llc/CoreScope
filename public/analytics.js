@@ -1081,6 +1081,7 @@
       ${mediaMeshLeaderboardHtml(mm)}
       ${window.MediaMeshInsights ? window.MediaMeshInsights.cardsHtml() : ''}
       ${window.MediaMeshRecap ? window.MediaMeshRecap.cardHtml() : ''}
+      ${window.MediaMeshJourney ? window.MediaMeshJourney.cards().travel : ''}
       <div class="analytics-row">
         <div class="analytics-card flex-1">
           <h3>MediaMesh repeaters</h3>

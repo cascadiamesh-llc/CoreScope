@@ -173,7 +173,9 @@ test('neighbourhood to neighbourhood: by the first repeater\'s area and the far-
   assert.ok(J.travelHtml([], mm).includes('No clips yet'));
   const weak = J.weakInto([{ to: 'X', n: 4, whole: 0 }, { to: 'X', n: 6, whole: 2 }, { to: 'Y', n: 9, whole: 8 }]);
   assert.deepStrictEqual([weak.to, weak.n, weak.whole], ['X', 10, 2]);
-  assert.ok(J.cards().section.includes('id="mmjTravelCard"'));
+  assert.ok(J.cards().travel.includes('id="mmjTravelCard"') && !J.cards().section.includes('mmjTravelCard'));
+  const an = pub('analytics.js');
+  assert.ok(an.indexOf('MediaMeshJourney.cards().travel') > 0 && an.indexOf('MediaMeshJourney.cards().travel') < an.indexOf('<h3>MediaMesh repeaters</h3>'), 'just above the repeaters table');
   assert.ok(pub('mediamesh-insights.js').includes('MediaMeshJourney.draw(el, data, nameOf, fetcher, mm)'));
 });
 

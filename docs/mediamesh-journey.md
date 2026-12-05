@@ -69,7 +69,7 @@ packets). Needs 5 clips.
 
 ## Neighbourhood to neighbourhood
 
-Below the four cards: every clip of the last 7 days, by the neighbourhood of the first repeater
+On the overview, just above the MediaMesh repeaters table: every clip of the last 7 days, by the neighbourhood of the first repeater
 that carried it (rows) and of the observer that heard it furthest along (columns), the busiest
 seven each way. Each cell gives the median time from its first piece to its last heard there,
 and how many of them were whole (every piece heard there or rebuilt with parity, or a receiving

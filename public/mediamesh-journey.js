@@ -379,7 +379,9 @@
     return {
       afterDelivery: card('mmjVsCard'),
       afterSpeed: card('mmjWaitCard'),
-      section: sectionHtml() + `<div class="mmj-grid">${['mmjRelaysCard', 'mmjAirCard', 'mmjHopsCard', 'mmjMissingCard'].map((id) => `<div class="analytics-card mm-ins-card" id="${id}"><p class="text-muted">Loading…</p></div>`).join('')}</div>` + card('mmjTravelCard'),
+      section: sectionHtml() + `<div class="mmj-grid">${['mmjRelaysCard', 'mmjAirCard', 'mmjHopsCard', 'mmjMissingCard'].map((id) => `<div class="analytics-card mm-ins-card" id="${id}"><p class="text-muted">Loading…</p></div>`).join('')}</div>`,
+      // on the overview just above the MediaMesh repeaters table
+      travel: card('mmjTravelCard'),
     };
   }
 
