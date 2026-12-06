@@ -114,12 +114,15 @@
       .slice(0, o.max);
   }
 
+  // Keymind Cascade, for repeaters and companions, on the MediaMesh Flasher
+  const FLASHER_URL = 'https://cascadiamesh.org/mediamesh-flasher/#cascade';
+
   function moveHtml(m, i, cand, goal, extra) {
     const x = extra || {};
     const kind = cand.node ? '<span class="mmg-kind mmg-kind--up">Already up: turn radio2 on</span>' : '<span class="mmg-kind mmg-kind--new">New repeater</span>';
     const title = cand.node ? esc(repName(cand.node)) : esc(cand.place || `${cand.lat.toFixed(4)}, ${cand.lon.toFixed(4)}`);
     const act = cand.node
-      ? `<a class="mmg-act" href="#/nodes/${encodeURIComponent(cand.node.public_key)}">Ask the owner</a>`
+      ? `<a class="mmg-act" href="#/nodes/${encodeURIComponent(cand.node.public_key)}">Ask the owner</a><a class="mmg-flash" href="${FLASHER_URL}" target="_blank" rel="noopener">Radio2 comes with Keymind Cascade ↗</a>`
       : `<a class="mmg-act" href="#/mediamesh-lab?lat=${cand.lat.toFixed(5)}&amp;lon=${cand.lon.toFixed(5)}">Try it in MediaMeshLab</a>`;
     const g = m.gain;
     const links = cand.links.length ? `hears ${cand.links.slice(0, 3).map((l) => esc(repName(l.rep))).join(', ')}${cand.links.length > 3 ? ` and ${cand.links.length - 3} more` : ''}` : 'hears no MediaMesh repeater: it would stand on its own';
@@ -144,7 +147,7 @@
       ${root.MediaMeshNav ? root.MediaMeshNav.html('grow') : ''}
       <div class="mmg-head">
         <h1>Grow the mesh</h1>
-        <p class="text-muted">The five moves that would do the most, one after another: main-mesh repeaters that could turn radio2 on, and high ground with no repeater yet.</p>
+        <p class="text-muted">The five moves that would do the most, one after another: main-mesh repeaters that could turn radio2 on, and high ground with no repeater yet. Building or switching one? <a href="${FLASHER_URL}" target="_blank" rel="noopener"><strong>Flash your repeater with Keymind Cascade ↗</strong></a></p>
       </div>
       <div class="mmg-goals" role="group" aria-label="Plan for">${GOALS.map(([k, l], i) => `<button type="button" class="tab-btn${i === 0 ? ' active' : ''}" data-mmg-goal="${k}" aria-pressed="${i === 0}">${l}</button>`).join('')}</div>
       <div class="mmg-split">
@@ -395,6 +398,6 @@
     map = null;
   }
 
-  root.MediaMeshGrow = { GOALS, greedy, candCells, upgradeCandidates, moveHtml, hexAround, init, destroy };
+  root.MediaMeshGrow = { FLASHER_URL, GOALS, pageHtml, greedy, candCells, upgradeCandidates, moveHtml, hexAround, init, destroy };
   if (typeof root.registerPage === 'function') root.registerPage('mediamesh-grow', { init, destroy });
 })(typeof window !== 'undefined' ? window : globalThis);

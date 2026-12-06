@@ -132,5 +132,17 @@ test('the move shows its status and actions; pages load the scripts', () => {
   assert.ok(pub('mediamesh-lab.js').includes('id="mmlSolar"'));
 });
 
+test('the Flasher, from the overview and Grow the mesh', () => {
+  assert.ok(G.FLASHER_URL.startsWith('https://cascadiamesh.org/mediamesh-flasher/#cascade'));
+  const an = pub('analytics.js');
+  const flash = an.indexOf('Flash your repeater or companion');
+  assert.ok(flash > 0 && flash < an.indexOf('Got a repeater?'));
+  assert.ok(G.pageHtml().includes('Flash your repeater with Keymind Cascade'));
+  const m = { gain: { people: 1, km2: 1, twice: 0, water: 0, closes: [] } };
+  assert.ok(G.moveHtml(m, 0, { node: { public_key: 'ab', name: 'R' }, links: [] }, 'people').includes('Radio2 comes with Keymind Cascade'));
+  assert.ok(!G.moveHtml(m, 0, Object.assign({ links: [] }, spot), 'people').includes('Radio2 comes with'));
+  assert.ok(A.formHtml('spot:1,2', spot).includes('mediamesh-flasher/#cascade'));
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 if (failed) process.exit(1);

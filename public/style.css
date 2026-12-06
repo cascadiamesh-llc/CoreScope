@@ -6853,6 +6853,7 @@ html.mm-embed--sky .mm-embed-open:hover { background: var(--mm-sky-ink); color: 
 .mmg-gain { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.9em; }
 .mmg-goal strong { color: var(--mediamesh-text-color, var(--text)); }
 .mmg-act { flex: none; align-self: center; min-height: 44px; display: inline-flex; align-items: center; font-size: 0.9em; }
+.mmg-flash { font-size: 0.8em; text-align: right; max-width: 150px; color: var(--link-color, var(--accent)); }
 .mmg-side { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .mmg-map { height: 420px; border-radius: 10px; border: 1px solid var(--border); }
 .mmg-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }

@@ -105,7 +105,7 @@
   function formHtml(key, cand) {
     const id = 'mma-' + key.replace(/[^a-z0-9]+/gi, '-');
     return `<form class="mma-form" data-mma-form="${esc(key)}" data-lat="${cand.lat}" data-lon="${cand.lon}">
-      <p class="text-muted">Hosting means a small radio and antenna, up high, with power or a panel. CascadiaMesh can help with the rest.</p>
+      <p class="text-muted">Hosting means a small radio and antenna, up high, with power or a panel. CascadiaMesh can help with the rest. Got a radio already? <a href="https://cascadiamesh.org/mediamesh-flasher/#cascade" target="_blank" rel="noopener">Flash it as a repeater with Keymind Cascade ↗</a></p>
       <label for="${id}-h">Your mesh or Discord name, to show here</label>
       <input id="${id}-h" name="handle" type="text" maxlength="40" required autocomplete="nickname">
       <fieldset><legend>What you've got</legend>${HAS.map(([k, l]) => `<label class="mma-has"><input type="checkbox" name="has" value="${k}"> ${l}</label>`).join('')}</fieldset>
