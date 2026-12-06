@@ -633,6 +633,7 @@
     showMediaMeshMilestone(el, mediaMeshMilestone(mm, null, Date.now()));
     if (window.MediaMeshInsights) window.MediaMeshInsights.init(el, mm);
     if (window.MediaMeshRecap) window.MediaMeshRecap.init(el, mm);
+    if (window.MediaMeshWatch) window.MediaMeshWatch.init(el, mm);
     showMediaMeshMapped(el);
     // An iframe of the coverage map alone (mediamesh-embed.js, embed=coverage)
     if (window.MediaMeshEmbed && window.MediaMeshEmbed.kind() === 'coverage') window.MediaMeshEmbed.coverageOnly(el);
@@ -1094,6 +1095,7 @@
           ${obs.length ? `<table class="analytics-table" id="mmObserverTable"><thead><tr><th scope="col" data-sort-key="name">Observer</th><th scope="col" data-sort-key="near">Near</th><th scope="col" data-sort-key="region">Region</th><th scope="col" data-sort-key="mm" data-type="numeric">radio2 observations</th><th scope="col" data-sort-key="share" data-type="numeric">Share of its observations</th><th scope="col" data-sort-key="last_heard" data-type="date">Last heard</th></tr></thead><tbody>${obsRows}</tbody></table>` : '<p class="text-muted">None in this period.</p>'}
         </div>
       </div>
+      ${window.MediaMeshWatch ? window.MediaMeshWatch.cardHtml() : ''}
       ${window.ObserverSetup ? `<div class="analytics-row"><div class="analytics-card flex-1" id="mmObserverSetup">${window.ObserverSetup.cardHtml({ mediamesh: true })}</div></div>` : ''}`;
   }
 

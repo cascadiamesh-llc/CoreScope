@@ -388,6 +388,7 @@ func (s *Server) RegisterRoutes(r *mux.Router) {
 	r.HandleFunc("/api/analytics/mediamesh/clips/{sid}", s.handleMediaMeshClipLog).Methods("GET")
 	r.HandleFunc("/api/analytics/mediamesh/relays", s.handleMediaMeshRelays).Methods("GET")
 	r.HandleFunc("/api/analytics/mediamesh/xray", s.handleMediaMeshXray).Methods("GET")
+	r.HandleFunc("/api/analytics/mediamesh/watch", s.handleMediaMeshWatch).Methods("GET")
 	r.HandleFunc("/api/analytics/mediamesh/power", s.handleMediaMeshPower).Methods("GET")
 	r.HandleFunc("/api/places/population", s.handlePopulation).Methods("GET")
 	r.HandleFunc("/api/places/near", s.handleNear).Methods("GET")

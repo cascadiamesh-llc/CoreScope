@@ -7256,3 +7256,34 @@ path.mmj-line-a, path.mmj-line-b, path.mmj-line-c { fill: none; }
 .mmg-tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .mmp-other[hidden] { display: none; }
 .mmj-tr-split { align-items: flex-start; }
+
+/* ---- Where MediaMesh is unwatched (mediamesh-watch.js) ---- */
+.mmu-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 4px 0 14px; }
+.mmu-tile { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--card-bg); color: var(--text); display: flex; flex-direction: column; gap: 4px; }
+.mmu-tile strong { font-size: 1.35em; color: var(--mediamesh-text-color, var(--text)); }
+.mmu-tile span { font-size: 0.82em; color: var(--text-muted); }
+.mmu-split { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.mmu-mapwrap { flex: 3 1 420px; min-width: 0; }
+.mmu-map { height: 360px; border-radius: 8px; border: 1px solid var(--border); }
+.mmu-side { flex: 2 1 280px; min-width: 0; }
+.mmu-side h4 { margin: 0 0 6px; font-size: 0.95em; color: var(--text); }
+.mmu-spot { border-left: 3px solid var(--mediamesh-path-color); padding: 2px 0 2px 12px; margin-bottom: 14px; color: var(--text); font-size: 0.92em; }
+.mmu-spot p { margin: 4px 0; }
+.mmu-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.mmu-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; color: var(--text); }
+.mmu-row .text-muted { font-size: 12px; }
+.mmu-bar { height: 6px; border-radius: 3px; background: var(--row-hover); margin-top: 3px; overflow: hidden; }
+.mmu-bar-in { display: block; height: 100%; min-width: 2px; }
+.mmu-bar-in.mmu--blind, .mmu-sw.mmu--blind { background: var(--status-red); }
+.mmu-bar-in.mmu--thin, .mmu-sw.mmu--thin { background: var(--status-amber); }
+.mmu-bar-in.mmu--some, .mmu-sw.mmu--some { background: var(--mediamesh-path-color); }
+.mmu-bar-in.mmu--well, .mmu-sw.mmu--well { background: var(--status-green); }
+.mmu-sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 4px 0 8px; vertical-align: -1px; }
+.mmu-key { font-size: 12px; margin: 6px 0 0; }
+.mmu-note { font-size: 12px; margin-top: 12px; }
+.mmu-dot { fill-opacity: 0.75; stroke: var(--card-bg); }
+.mmu-dot.mmu--blind { fill: var(--status-red); }
+.mmu-dot.mmu--thin { fill: var(--status-amber); }
+.mmu-dot.mmu--some { fill: var(--mediamesh-path-color); }
+.mmu-dot.mmu--well { fill: var(--status-green); }
+.mmu-ear { fill: var(--mediamesh-path-color); fill-opacity: 0.08; stroke: var(--mediamesh-path-color); stroke-dasharray: 6 5; }
