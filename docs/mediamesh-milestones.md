@@ -1,6 +1,6 @@
 # Milestones
 
-A card on the MediaMesh overview, after **Recap: this week on MediaMesh**: records as MediaMesh
+A card on the MediaMesh overview, after **Who's out there**: records as MediaMesh
 sets them, each with a short post for #mediamesh. The newest of the last week also goes in the
 banner at the top of the overview, with the repeater counts and km² covered it already showed.
 

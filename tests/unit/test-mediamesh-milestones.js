@@ -53,10 +53,10 @@ test('the card: newest four, the picked one\'s post, close to a record, escaped'
   assert.ok(M.headline(d.milestones[0]).includes('<strong>41.2 km</strong>'));
 });
 
-test('on the overview after the Recap; the banner takes the newest', () => {
+test('on the overview after Who\'s out there; the banner takes the newest', () => {
   const an = pub('analytics.js');
-  const recap = an.indexOf('MediaMeshRecap.cardHtml()'), card = an.indexOf('MediaMeshMilestones.cardHtml()');
-  assert.ok(card > recap && card < an.indexOf('MediaMeshJourney.cards().travel'));
+  const people = an.indexOf('MediaMeshPeople.cardHtml()'), card = an.indexOf('MediaMeshMilestones.cardHtml()');
+  assert.ok(card > people && card < an.indexOf('MediaMeshJourney.cards().travel'));
   assert.ok(an.includes('MediaMeshMilestones.init(el, mm,') && an.includes('MediaMeshMilestones.headline(ms)'));
   assert.ok(pub('index.html').includes('mediamesh-milestones.js'));
 });

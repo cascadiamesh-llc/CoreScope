@@ -1,6 +1,6 @@
 /* === CoreScope — mediamesh-people.js ===
- * Who's out there (docs/mediamesh-people.md), on the MediaMesh overview after
- * the leaderboard: people using MediaMesh each week, from
+ * Who's out there (docs/mediamesh-people.md), on the MediaMesh overview where
+ * the Recap was, before Milestones: people using MediaMesh each week, from
  * /api/analytics/mediamesh/people. Senders (who announced a clip) by week,
  * new or back again, and helpers (radios sharing receipts or coverage
  * points). Counts only.

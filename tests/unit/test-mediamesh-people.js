@@ -34,10 +34,12 @@ test('the card: tiles for this week so far, the chart, counts only', () => {
   assert.ok(P.bodyHtml({ weeks: [] }, 12).includes('Nobody counted'));
 });
 
-test('on the overview, right after the leaderboard', () => {
+test('on the overview, where the Recap was: after the insights, before Milestones', () => {
   const an = pub('analytics.js');
-  const lb = an.indexOf('${mediaMeshLeaderboardHtml(mm)}'), card = an.indexOf('MediaMeshPeople.cardHtml()');
-  assert.ok(lb > 0 && card > lb && card < an.indexOf('MediaMeshInsights.cardsHtml()'));
+  const card = an.indexOf('MediaMeshPeople.cardHtml()');
+  assert.ok(card > an.indexOf('MediaMeshInsights.cardsHtml()') && card < an.indexOf('MediaMeshMilestones.cardHtml()'));
+  const lb = an.indexOf('${mediaMeshLeaderboardHtml(mm)}'), recap = an.indexOf('MediaMeshRecap.cardHtml()');
+  assert.ok(lb > 0 && recap > lb && recap < an.indexOf('MediaMeshInsights.cardsHtml()'), 'the Recap right after the leaderboard');
   assert.ok(an.includes('MediaMeshPeople.init(el)') && pub('index.html').includes('mediamesh-people.js'));
 });
 

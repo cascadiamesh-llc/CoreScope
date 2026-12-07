@@ -1,6 +1,6 @@
 # Who's out there
 
-A card on the MediaMesh overview, right after the leaderboard: how many people use MediaMesh
+A card on the MediaMesh overview, after **When MediaMesh is busy** and before Milestones: how many people use MediaMesh
 each week, and how many of them are new. **12 weeks** or **6 months**.
 
 ## Who counts

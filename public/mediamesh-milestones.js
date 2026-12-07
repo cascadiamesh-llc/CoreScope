@@ -1,6 +1,6 @@
 /* === CoreScope — mediamesh-milestones.js ===
  * Milestones (docs/mediamesh-milestones.md), on the MediaMesh overview after
- * the Recap: records MediaMesh sets (the longest hop, the most hops, the
+ * Who's out there: records MediaMesh sets (the longest hop, the most hops, the
  * busiest day, the first clip heard whole in a neighbourhood) from
  * /api/analytics/mediamesh/milestones, with the repeater counts reached.
  * Pick one to see a short post for #mediamesh; the team marks it posted.

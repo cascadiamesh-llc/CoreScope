@@ -1102,9 +1102,9 @@
       ${mediaMeshCoverageCardHtml(reps)}
       <div class="analytics-row"><div class="analytics-card flex-1 mm-ins-card" id="mmPeopleCard" hidden></div></div>
       ${mediaMeshLeaderboardHtml(mm)}
-      ${window.MediaMeshPeople ? window.MediaMeshPeople.cardHtml() : ''}
-      ${window.MediaMeshInsights ? window.MediaMeshInsights.cardsHtml() : ''}
       ${window.MediaMeshRecap ? window.MediaMeshRecap.cardHtml() : ''}
+      ${window.MediaMeshInsights ? window.MediaMeshInsights.cardsHtml() : ''}
+      ${window.MediaMeshPeople ? window.MediaMeshPeople.cardHtml() : ''}
       ${window.MediaMeshMilestones ? window.MediaMeshMilestones.cardHtml() : ''}
       ${window.MediaMeshJourney ? window.MediaMeshJourney.cards().travel : ''}
       <div class="analytics-row">
