@@ -28,7 +28,7 @@
     pieces.forEach((p) => (p.heard || []).forEach((h) => {
       const t = Date.parse(h.at);
       if (!Number.isFinite(t)) return;
-      out.push({ t: Math.max(0, (t - t0) / 1000), path: (h.path || []).map((x) => String(x).toLowerCase()), parity: !!p.parity, index: p.index, by: h.name || h.observer || '' });
+      out.push({ t: Math.max(0, (t - t0) / 1000), path: (h.path || []).map((x) => String(x).toLowerCase()), parity: !!p.parity, index: p.index, by: h.name || h.observer || '', obs: String(h.observer || '').toLowerCase() });
     }));
     out.sort((a, b) => a.t - b.t);
     return { t0, events: out, end: out.length ? out[out.length - 1].t : 0 };
@@ -88,6 +88,131 @@
     };
   }
 
+  // ---- Who heard which piece, and what happened ------------------------------
+
+  const FAR = '@far';
+
+  /** The rows and columns of the piece grid: the repeaters the data pieces
+   * crossed, in the order they come along the paths (by their median place
+   * in them), then the far end; and the data pieces by number. heard[row]
+   * [index] is the first time that piece was heard there: at a repeater
+   * when an observer heard it passed on by it, at the far end when the far
+   * end's observer heard it at all. */
+  function pieceGrid(log, events) {
+    const c = (log && log.clip) || {};
+    const data = events.filter((e) => !e.parity && e.index >= 0);
+    const at = {};
+    data.forEach((e) => e.path.forEach((h, i) => { (at[h] = at[h] || []).push(i); }));
+    const med = (xs) => { const v = xs.slice().sort((a, b) => a - b); return v[Math.floor(v.length / 2)]; };
+    const rows = Object.keys(at).sort((a, b) => med(at[a]) - med(at[b]) || at[b].length - at[a].length || (a < b ? -1 : 1)).map((k) => ({ key: k }));
+    const far = String(c.observer || '').toLowerCase();
+    if (far) rows.push({ key: FAR, far: true });
+    const total = Number(c.total) || 0;
+    const seen = new Set(data.map((e) => e.index));
+    const cols = total > 0 ? Array.from({ length: total }, (_, i) => i).filter((i) => i < total) : [...seen].sort((a, b) => a - b);
+    const heard = {};
+    const put = (row, idx, t) => { const r = heard[row] = heard[row] || {}; if (!(r[idx] <= t)) r[idx] = t; };
+    data.forEach((e) => {
+      e.path.forEach((h) => put(h, e.index, e.t));
+      if (far && e.obs === far) put(FAR, e.index, e.t);
+    });
+    return { rows, cols, heard };
+  }
+
+  /** For each data piece the far end never heard: the furthest row it was
+   * heard at (-1: nowhere). */
+  function lostAfter(grid, missing) {
+    const out = {};
+    (missing || []).forEach((idx) => {
+      let last = -1;
+      grid.rows.forEach((r, i) => { if (grid.heard[r.key] && grid.heard[r.key][idx] != null) last = i; });
+      out[idx] = last;
+    });
+    return out;
+  }
+
+  /** How long each repeater held a piece before passing it on: for each data
+   * piece heard both with a path ending one hop before a repeater and with
+   * one ending at it, the time between the first of each. The median per
+   * repeater, over at least 3 pieces. */
+  function holdTimes(events) {
+    const first = {};
+    events.filter((e) => !e.parity && e.index >= 0 && e.path.length).forEach((e) => {
+      const k = e.index + ':' + e.path.length;
+      if (!first[k] || e.t < first[k].t) first[k] = e;
+    });
+    const by = {};
+    Object.values(first).forEach((e) => {
+      const before = first[e.index + ':' + (e.path.length - 1)];
+      if (!before || e.path.length < 2) return;
+      const h = e.path[e.path.length - 1];
+      (by[h] = by[h] || []).push(Math.max(0, e.t - before.t));
+    });
+    return Object.entries(by).filter(([, v]) => v.length >= 3).map(([hop, v]) => {
+      const s = v.slice().sort((a, b) => a - b);
+      return { hop, s: s[Math.floor(s.length / 2)], n: v.length };
+    }).sort((a, b) => b.s - a.s);
+  }
+
+  const listNums = (xs) => {
+    const v = xs.map((x) => x + 1);
+    return v.length === 1 ? `Piece ${v[0]}` : `Pieces ${v.slice(0, -1).join(', ')} and ${v[v.length - 1]}`;
+  };
+
+  /** What happened, as a few lines in time order: { t (or null), html }. */
+  function whatHappened(log, events, grid, name, t0) {
+    const c = (log && log.clip) || {};
+    if (log && log.private) return [];
+    const out = [];
+    const data = events.filter((e) => !e.parity && e.index >= 0);
+    const parity = events.filter((e) => e.parity);
+    const total = Number(c.total) || 0;
+    if (events.length) out.push({ t: events[0].t, html: `First heard${total ? `: ${total} pieces` : ''}${parity.length ? ', with parity or repair pieces after' : ''}.` });
+    const lost = lostAfter(grid, c.missing);
+    const byLast = {};
+    Object.entries(lost).forEach(([idx, row]) => { (byLast[row] = byLast[row] || []).push(Number(idx)); });
+    Object.entries(byLast).sort((a, b) => Number(b[0]) - Number(a[0])).forEach(([row, idxs]) => {
+      idxs.sort((a, b) => a - b);
+      const r = grid.rows[Number(row)];
+      const when = r ? Math.max(...idxs.map((i) => grid.heard[r.key][i])) : null;
+      const rebuilt = idxs.filter((i) => (c.rebuilt || []).includes(i));
+      const tail = rebuilt.length === idxs.length ? ' Parity rebuilt them at the far end.' : rebuilt.length ? ` Parity rebuilt ${rebuilt.length} of them.` : '';
+      out.push({ t: when, lost: true, html: r && !r.far
+        ? `<strong>${esc(listNums(idxs))}</strong> last heard passed on by <strong>${esc(name(r.key))}</strong>; no observer heard ${idxs.length === 1 ? 'it' : 'them'} further along.${tail}`
+        : `<strong>${esc(listNums(idxs))}</strong> never heard by any observer.${tail}` });
+    });
+    const slow = holdTimes(events);
+    if (slow.length && slow[0].s >= 1) out.push({ t: null, html: `<strong>${esc(name(slow[0].hop))}</strong> held each piece about ${slow[0].s.toFixed(1)} s before passing it on: the slowest hop${slow.length > 1 ? ` (next, ${esc(name(slow[1].hop))}: ${slow[1].s.toFixed(1)} s)` : ''}.` });
+    const far = grid.rows.find((r) => r.far);
+    const atFar = far && grid.heard[FAR] ? Object.keys(grid.heard[FAR]).length : 0;
+    const wholeS = wholeAtS(log, t0);
+    const lastT = data.length ? data[data.length - 1].t : null;
+    if (far) {
+      const verdict = c.outcome === 'whole' ? 'every piece heard: whole' : c.outcome === 'parity' ? 'parity rebuilt the rest: whole' : 'not enough to rebuild it';
+      out.push({ t: wholeS != null ? wholeS : lastT, html: `${atFar}${total ? ` of ${total}` : ''} heard at ${esc(c.observerName || 'the far end')}, ${verdict}.` });
+    }
+    return out.sort((a, b) => (a.t == null) - (b.t == null) || (a.t || 0) - (b.t || 0));
+  }
+
+  /** The grid at time t: rows of cells, heard (by t), lost (the far end
+   * never heard it, past where it was last heard, once t is past the end)
+   * or not yet. */
+  function gridHtml(grid, t, ended, lost, name) {
+    if (!grid.rows.length || !grid.cols.length) return '';
+    const head = `<tr><th scope="col" class="mmr-g-corner">Piece</th>${grid.cols.map((i) => `<th scope="col">${i + 1}</th>`).join('')}</tr>`;
+    const body = grid.rows.map((r, ri) => {
+      const label = r.far ? 'Far end' : name(r.key);
+      const cells = grid.cols.map((i) => {
+        const h = grid.heard[r.key] && grid.heard[r.key][i];
+        if (h != null && h <= t) return '<td class="is-heard"><span class="sr-only">heard</span></td>';
+        if (ended && lost[i] != null && ri > lost[i]) return '<td class="is-lost" title="Never heard here">×</td>';
+        return '<td></td>';
+      }).join('');
+      return `<tr${r.far ? ' class="mmr-g-far"' : ''}><th scope="row" title="${esc(label)}">${esc(label)}</th>${cells}</tr>`;
+    }).join('');
+    return `<table class="mmr-grid"><caption class="sr-only">Which repeater passed on which piece, and whether the far end heard it</caption><thead>${head}</thead><tbody>${body}</tbody></table>`;
+  }
+
   function panelHtml(log, title) {
     const c = log.clip || {};
     const priv = !!log.private;
@@ -108,7 +233,13 @@
           <div class="mm-ins-tile"><div class="mmr-whole" data-mmr-whole></div><div class="mm-ins-label">${esc(c.observerName ? `at ${c.observerName}, the far end` : 'at the far end')}</div></div>
         </div>
         <h4 class="mmr-h4">Just heard</h4><ol class="mmr-recent" data-mmr-recent></ol>
-      </div></div>`;
+      </div>
+      ${priv ? '' : `<div class="mmr-more">
+        <div class="mmr-grid-box"><h4 class="mmr-h4">Who heard which piece</h4>
+          <div class="mmr-grid-scroll" tabindex="0" role="region" aria-label="Who heard which piece" data-mmr-grid></div>
+          <p class="text-muted mmr-note"><span class="mmr-g-sq"></span>passed on there (or heard, at the far end) <span class="mmr-g-x">×</span>never heard there or further along</p></div>
+        <div class="mmr-what-box"><h4 class="mmr-h4">What happened</h4><ol class="mmr-what" data-mmr-what></ol></div>
+      </div>`}</div>`;
   }
 
   /** When the far end could rebuild it, seconds after it was sent (null
@@ -173,6 +304,13 @@
     q('[data-mmr-end]').textContent = fmtClock(end);
     q('.mmr-ticks').innerHTML = events.map((e) => `<i class="${e.parity ? 'is-parity' : ''}" style="left:${(e.t / Math.max(1, end + DUR) * 100).toFixed(2)}%"></i>`).join('');
     const wholeS = wholeAtS(log, t0);
+    const grid = log.private ? null : pieceGrid(log, events);
+    const lost = grid ? lostAfter(grid, (log.clip || {}).missing) : {};
+    const what = grid ? whatHappened(log, events, grid, name, t0) : [];
+    const whatBox = q('[data-mmr-what]');
+    if (whatBox) {
+      whatBox.innerHTML = what.length ? what.map((w, i) => `<li${w.lost ? ' class="is-lost"' : ''}><span class="text-muted">${w.t == null ? '' : fmtClock(w.t)}</span><span>${w.html}${w.t != null ? ` <button type="button" class="mmr-jump" data-mmr-jump="${i}">Go there</button>` : ''}</span></li>`).join('') : '<li class="text-muted">Nothing more to say about this one.</li>';
+    }
     Object.assign(me, { t: events[0].t, playing: true, speed: 4 });
     const render = () => {
       const t = me.t;
@@ -186,6 +324,8 @@
       w.textContent = wholeS == null ? (log.private ? 'Can\'t be told' : 'Not rebuilt from what was heard') : t >= wholeS ? `Enough to rebuild it, at ${fmtClock(wholeS)}` : 'Not enough yet';
       w.classList.toggle('is-whole', wholeS != null && t >= wholeS);
       q('[data-mmr-recent]').innerHTML = h.recent.map((e) => `<li><span class="text-muted">${fmtClock(e.t)}</span><span class="${e.parity ? 'mmr-parity' : 'mmr-data'}">${log.private ? 'a piece' : e.parity ? 'parity / repair' : `piece ${e.index}`}</span><span>${esc(e.path.map(name).join(' → ') || 'straight from the sender')} <span class="text-muted">· heard by ${esc(e.by)}</span></span></li>`).join('');
+      const g = q('[data-mmr-grid]');
+      if (g && grid) g.innerHTML = gridHtml(grid, t, t >= end, lost, name);
       if (!me.layer) return;
       me.layer.clearLayers();
       const lit = new Set();
@@ -200,6 +340,17 @@
     };
     me.onClick = (e) => {
       if (e.target.closest('[data-mmr-close]')) { close(); return; }
+      const jb = e.target.closest('[data-mmr-jump]');
+      if (jb) {
+        const w = what[Number(jb.dataset.mmrJump)];
+        if (w && w.t != null) {
+          me.t = w.t;
+          me.playing = false;
+          q('[data-mmr-play]').textContent = 'Play';
+          render();
+        }
+        return;
+      }
       if (e.target.closest('[data-mmr-play]')) {
         me.playing = !me.playing;
         q('[data-mmr-play]').textContent = me.playing ? 'Pause' : 'Play';
@@ -226,5 +377,5 @@
     render();
   }
 
-  root.MediaMeshReplay = { open, close, replayEvents, hopPlaces, activeAt, along, nextT, heardBy, wholeAtS, fmtClock };
+  root.MediaMeshReplay = { open, close, replayEvents, hopPlaces, activeAt, along, nextT, heardBy, wholeAtS, fmtClock, pieceGrid, lostAfter, holdTimes, whatHappened, gridHtml };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -103,6 +103,23 @@ is named and placed from those alone (`mediaMeshHopNamer`, also used for the air
 repeater card); a hop that matches none of them stays its hash. Kept logs are named again
 when they're read.
 
+Under the map and controls:
+
+- **Who heard which piece**: a row for each repeater the data pieces crossed, in the order they
+  come along the paths, then the far end, and a column per piece. A square fills when an
+  observer heard that repeater pass the piece on (at the far end: when it heard the piece at
+  all), so the grid fills as the replay plays. Once it's over, a piece the far end never heard
+  is crossed out past the last repeater it was heard at.
+- **What happened**: a few lines in time order, each with **Go there** to jump the replay to
+  it: when it was first heard; which pieces went missing and which repeater last passed them
+  on (and how many parity rebuilt); the slowest hop (the repeater with the longest median
+  time between an observer hearing a piece one hop before it and one hearing it passed on by
+  it, over 3 pieces or more; it includes the time to the observer, so it's a guide); and how
+  much the far end heard and whether it was whole.
+
+Neither shows for a clip on a private channel. The flight recorder (the clip's name in Recent
+clips) tells the same clip by observer instead of by repeater.
+
 It's drawn from the clip's flight recorder, `/api/analytics/mediamesh/clips/{sid}`. A clip on
 a private channel has no session id; its key is `p`, its channel's one-byte hash (`xx` when
 unknown) and the unix second its first piece was heard, in hex (`privateChannel[].sid`), and

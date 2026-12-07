@@ -292,6 +292,8 @@ func (s *Server) keepMMClipsLoop(stop <-chan struct{}) {
 			log.Printf("[mediamesh] keeping relay hours: %v", err)
 		}
 		s.keepMMHoursNow(st)
+		s.notePeopleNow(st.db, now, n%144 == 0)
+		s.noteMilestonesNow(st.db, out.Clips, now)
 		if n++; n%144 == 1 {
 			pruneMMClips(st.db, mmClipKeepDays)
 			pruneMMHours(st.db, mmClipKeepDays)

@@ -634,6 +634,16 @@
     if (window.MediaMeshInsights) window.MediaMeshInsights.init(el, mm);
     if (window.MediaMeshRecap) window.MediaMeshRecap.init(el, mm);
     if (window.MediaMeshWatch) window.MediaMeshWatch.init(el, mm);
+    if (window.MediaMeshPeople) window.MediaMeshPeople.init(el);
+    if (window.MediaMeshMilestones) {
+      window.MediaMeshMilestones.init(el, mm, {
+        // the newest record of the last week goes in the banner too
+        onNewest: (m) => {
+          const at = Date.parse(m.at);
+          if (Number.isFinite(at) && Date.now() - at < MM_MILESTONE_DAYS * 86400000) showMediaMeshMilestone(el, Object.assign({}, m, { at }));
+        },
+      });
+    }
     showMediaMeshMapped(el);
     // An iframe of the coverage map alone (mediamesh-embed.js, embed=coverage)
     if (window.MediaMeshEmbed && window.MediaMeshEmbed.kind() === 'coverage') window.MediaMeshEmbed.coverageOnly(el);
@@ -675,6 +685,13 @@
     if (el._mmObsSetupGo) return initMediaMeshJoinLink(el);
     el._mmObsSetupGo = true;
     el.addEventListener('click', (e) => {
+      const ms = e.target.closest && e.target.closest('[data-mm-milestones-go]');
+      if (ms) {
+        e.preventDefault();
+        const c = el.querySelector('#mmMilestonesCard');
+        if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
       const go = e.target.closest && e.target.closest('[data-mm-obs-setup-go]');
       if (!go) return;
       e.preventDefault();
@@ -976,9 +993,11 @@
     const when = new Date(ms.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
     const what = ms.kind === 'repeaters'
       ? `MediaMesh reached <strong>${ms.mark} repeaters</strong>`
-      : `MediaMesh now covers <strong>${Number(ms.mark).toLocaleString()} km²</strong> for people on the ground`;
+      : ms.kind === 'area'
+        ? `MediaMesh now covers <strong>${Number(ms.mark).toLocaleString()} km²</strong> for people on the ground`
+        : `New MediaMesh milestone. ${window.MediaMeshMilestones ? window.MediaMeshMilestones.headline(ms) : ''} <a href="#mmMilestonesCard" data-mm-milestones-go>See it</a>`;
     const bits = Array.from({ length: 14 }, (_, i) => `<i style="--i:${i}"></i>`).join('');
-    return `<div class="mm-milestone" role="status" data-mm-milestone="${esc(ms.id)}">
+    return `<div class="mm-milestone" role="status" data-mm-milestone="${esc(ms.id)}" data-mm-milestone-at="${Number(ms.at) || 0}">
       <span class="mm-milestone-burst" aria-hidden="true">${bits}</span>
       <svg class="ph-icon mm-milestone-icon" aria-hidden="true"><use href="/icons/phosphor-sprite.svg#ph-confetti"/></svg>
       <span class="mm-milestone-text">${what} <span class="text-muted">on ${esc(when)}</span></span>
@@ -996,6 +1015,9 @@
     if (dismissed.split(',').includes(ms.id)) return;
     const cur = slot.firstElementChild && slot.firstElementChild.dataset.mmMilestone;
     if (cur === ms.id) return;
+    // a newer one already showing stays
+    const curAt = slot.firstElementChild && Number(slot.firstElementChild.dataset.mmMilestoneAt);
+    if (Number.isFinite(curAt) && curAt > ms.at) return;
     slot.innerHTML = mediaMeshMilestoneHtml(ms);
     const btn = slot.querySelector('[data-mm-milestone-close]');
     if (btn) btn.addEventListener('click', () => {
@@ -1080,8 +1102,10 @@
       ${mediaMeshCoverageCardHtml(reps)}
       <div class="analytics-row"><div class="analytics-card flex-1 mm-ins-card" id="mmPeopleCard" hidden></div></div>
       ${mediaMeshLeaderboardHtml(mm)}
+      ${window.MediaMeshPeople ? window.MediaMeshPeople.cardHtml() : ''}
       ${window.MediaMeshInsights ? window.MediaMeshInsights.cardsHtml() : ''}
       ${window.MediaMeshRecap ? window.MediaMeshRecap.cardHtml() : ''}
+      ${window.MediaMeshMilestones ? window.MediaMeshMilestones.cardHtml() : ''}
       ${window.MediaMeshJourney ? window.MediaMeshJourney.cards().travel : ''}
       <div class="analytics-row">
         <div class="analytics-card flex-1">

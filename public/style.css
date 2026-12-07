@@ -7051,6 +7051,24 @@ path.mmj-line-a, path.mmj-line-b, path.mmj-line-c { fill: none; }
 .mmr-recent li { display: grid; grid-template-columns: 44px 108px minmax(0, 1fr); gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 12.5px; }
 .mmr-data { color: var(--mediamesh-text-color); font-weight: 600; }
 .mmr-parity { color: var(--text); font-weight: 600; }
+.mmr-more { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; border-top: 1px solid var(--border); padding-top: 14px; }
+.mmr-grid-box { flex: 3 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.mmr-what-box { flex: 2 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.mmr-grid-scroll { overflow-x: auto; max-height: 360px; overflow-y: auto; }
+.mmr-grid { border-collapse: separate; border-spacing: 2px; font-size: 11px; color: var(--text); }
+.mmr-grid th { font-weight: 500; color: var(--text-muted); padding: 0 2px; }
+.mmr-grid tbody th { text-align: left; color: var(--text); font-weight: 600; white-space: nowrap; max-width: 150px; overflow: hidden; text-overflow: ellipsis; padding-right: 8px; position: sticky; left: 0; background: var(--card-bg); }
+.mmr-g-corner { text-align: left; position: sticky; left: 0; background: var(--card-bg); }
+.mmr-grid td { width: 16px; min-width: 16px; height: 16px; border-radius: 3px; background: var(--row-hover); text-align: center; line-height: 16px; padding: 0; }
+.mmr-grid td.is-heard { background: var(--mediamesh-path-color); }
+.mmr-grid td.is-lost, .mmr-g-x { background: transparent; box-shadow: inset 0 0 0 1.5px var(--status-red); color: var(--status-red-text, var(--text)); font-weight: 700; }
+.mmr-g-x { display: inline-block; width: 14px; height: 14px; line-height: 14px; text-align: center; border-radius: 3px; margin: 0 4px 0 10px; font-size: 11px; }
+.mmr-g-far th { color: var(--mediamesh-text-color); }
+.mmr-g-sq { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--mediamesh-path-color); margin-right: 4px; vertical-align: -1px; }
+.mmr-what { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.mmr-what li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text); }
+.mmr-what li.is-lost { box-shadow: inset 3px 0 0 var(--status-red); padding-left: 8px; }
+.mmr-jump { border: 0; background: none; padding: 0 2px; font: inherit; font-size: 12px; color: var(--link-color, var(--accent)); text-decoration: underline; cursor: pointer; min-height: 24px; }
 
 /* MediaMeshLab: each repeater's antenna and power, opened under it */
 .mml-item { display: flex; flex-direction: column; border-radius: 8px; }
@@ -7288,3 +7306,62 @@ path.mmj-line-a, path.mmj-line-b, path.mmj-line-c { fill: none; }
 .mmu-dot.mmu--some { fill: var(--mediamesh-path-color); }
 .mmu-dot.mmu--well { fill: var(--status-green); }
 .mmu-ear { fill: var(--mediamesh-path-color); fill-opacity: 0.08; stroke: var(--mediamesh-path-color); stroke-dasharray: 6 5; }
+
+/* ---- Who's out there (mediamesh-people.js) ---- */
+.mmp2-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.mmp2-head h3 { margin: 0; }
+.mmp2-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 12px 0 14px; }
+.mmp2-tile { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--card-bg); color: var(--text); display: flex; flex-direction: column; gap: 4px; }
+.mmp2-tile strong { font-size: 1.35em; color: var(--mediamesh-text-color, var(--text)); }
+.mmp2-tile span { font-size: 0.82em; color: var(--text-muted); }
+.mmp2-split { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.mmp2-fig { flex: 3 1 480px; min-width: 0; margin: 0; }
+.mmp2-chart { display: block; width: 100%; height: auto; }
+.mmp2-grid { stroke: var(--border); stroke-width: 1; }
+.mmp2-back { fill: color-mix(in srgb, var(--mediamesh-path-color) 45%, var(--card-bg)); }
+.mmp2-new { fill: var(--mediamesh-path-color); }
+.mmp2-back.is-now, .mmp2-new.is-now { fill-opacity: 0.55; }
+.mmp2-line { fill: none; stroke: var(--status-amber); stroke-width: 2.5; }
+.mmp2-dot { fill: var(--status-amber); stroke: var(--card-bg); stroke-width: 1.5; }
+.mmp2-key { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12px; margin-top: 6px; }
+.mmp2-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.mmp2-sw.mmp2-back { background: color-mix(in srgb, var(--mediamesh-path-color) 45%, var(--card-bg)); }
+.mmp2-sw.mmp2-new { background: var(--mediamesh-path-color); }
+.mmp2-sw--line { width: 14px; height: 3px; border-radius: 0; background: var(--status-amber); vertical-align: 3px; }
+.mmp2-side { flex: 2 1 280px; min-width: 0; color: var(--text); }
+.mmp2-side h4 { margin: 0 0 8px; font-size: 0.95em; }
+.mmp2-list { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+.mmp2-list li { padding-left: 10px; border-left: 3px solid var(--border); }
+.mmp2-list li.mmp2-list--new { border-left-color: var(--mediamesh-path-color); }
+.mmp2-list li.mmp2-list--sent { border-left-color: color-mix(in srgb, var(--mediamesh-path-color) 45%, var(--card-bg)); }
+.mmp2-list li.mmp2-list--back { border-left-color: var(--status-amber); }
+.mmp2-more { font-size: 12.5px; }
+.mmp2-note { font-size: 12px; margin-top: 12px; }
+
+/* ---- Milestones (mediamesh-milestones.js) ---- */
+.mmm-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 12px 0 16px; }
+.mmm-card { font: inherit; text-align: left; min-height: 132px; display: flex; flex-direction: column; gap: 5px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--card-bg); color: var(--text); cursor: pointer; }
+.mmm-card[aria-pressed="true"] { border: 2px solid var(--mediamesh-path-color); background: color-mix(in srgb, var(--mediamesh-path-color) 12%, var(--card-bg)); }
+.mmm-kind { font-size: 11px; letter-spacing: 0.08em; font-weight: 700; text-transform: uppercase; color: var(--mediamesh-text-color, var(--text)); }
+.mmm-card strong { font-size: 1.3em; line-height: 1.15; }
+.mmm-what { font-size: 13px; line-height: 1.4; }
+.mmm-when { font-size: 12px; margin-top: auto; }
+.mmm-split { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+.mmm-post-box { flex: 3 1 440px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.mmm-side { flex: 2 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 8px; color: var(--text); }
+.mmm-post-box h4, .mmm-side h4 { margin: 0; font-size: 0.95em; color: var(--text); }
+.mmm-post { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: var(--row-hover); display: flex; flex-direction: column; gap: 6px; }
+.mmm-post p { margin: 0; font-family: var(--mono, ui-monospace, monospace); font-size: 13.5px; line-height: 1.5; color: var(--text); overflow-wrap: anywhere; }
+.mmm-post span { font-size: 12px; }
+.mmm-acts { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.mmm-btn { font: inherit; min-height: 40px; padding: 6px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-bg); color: var(--text); cursor: pointer; }
+.mmm-btn--main { border-color: var(--mediamesh-path-color); font-weight: 600; }
+.mmm-msg { font-size: 13px; color: var(--text); }
+.mmm-note, .mmm-foot { font-size: 12px; margin: 0; }
+.mmm-foot { margin-top: 12px; }
+.mmm-near { list-style: none; margin: 0 0 6px; padding: 0; display: flex; flex-direction: column; gap: 12px; font-size: 13px; }
+.mmm-near li { display: flex; flex-direction: column; gap: 5px; }
+.mmm-bar { display: block; height: 8px; border-radius: 4px; background: var(--row-hover); border: 1px solid var(--border); overflow: hidden; }
+.mmm-bar span { display: block; height: 100%; background: var(--mediamesh-path-color); }
+.mmm-sub { font-size: 12px; }
+.mmm-earlier { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
