@@ -360,6 +360,12 @@
     };
   }
 
+  /** A replay event rebuilt from a kept clip, as clipFor would give it. */
+  function keptClip(ev) {
+    const voice = ev.kind === 'voice';
+    return { key: 'kept:' + ev.sid, kind: ev.kind || 'clip', seconds: ev.seconds || 0, index: voice ? null : (Number.isFinite(ev.index) ? ev.index : null), parity: false, repair: false, total: ev.total || 0 };
+  }
+
   // ---- On the map -----------------------------------------------------------
 
   /**
@@ -518,7 +524,9 @@
       const events = [];
       (data.events || []).forEach((ev) => {
         const pts = placePath(ev.path || [], null, ev.observer, idx);
-        const clip = clipFor(ev.type, ev, ev.path || [], ev.hash, 0, ann, false);
+        // pieces from before the analyzer's memory come from the kept clips,
+        // with the clip and piece said outright
+        const clip = ev.kept ? keptClip(ev) : clipFor(ev.type, ev, ev.path || [], ev.hash, 0, ann, false);
         if (clip && pts.length >= 2) events.push(Object.assign({ t: Date.parse(ev.ts), pts, hash: ev.hash }, clip));
       });
       events.sort((a, b) => a.t - b.t);
@@ -526,7 +534,7 @@
       const hours = Math.max(1, Math.round((to - from) / 3600000));
       tracker.reset();
       replay = { events, i: 0, start: win.performance.now(), dur: 60000, from, to, clock: from,
-        label: events.length ? `The last ${hours} hour${hours === 1 ? '' : 's'} in a minute` : `Nothing crossed in the last ${hours} hour${hours === 1 ? '' : 's'}` };
+        label: events.length ? `The last ${hours} hour${hours === 1 ? '' : 's'} in a minute${data.kept ? ' (the older hours from the clip log)' : ''}` : `Nothing crossed in the last ${hours} hour${hours === 1 ? '' : 's'}` };
       $('[data-mmlive-replaybox]').hidden = false;
       $('[data-mmlive-replay]').innerHTML = STOP;
       renderPanel();
@@ -776,5 +784,5 @@
     };
   }
 
-  root.MediaMeshLive = { KINDS, rgbOf, buildIndex, addObservers, touchActive, busyCount, namesAt, placePath, traceEchoes, routeKm, routeText, outcomeOf, createTracker, transferHtml, readPacket, clipFor, attach };
+  root.MediaMeshLive = { KINDS, rgbOf, buildIndex, addObservers, touchActive, busyCount, namesAt, placePath, traceEchoes, routeKm, routeText, outcomeOf, createTracker, transferHtml, readPacket, clipFor, keptClip, attach };
 })(typeof window !== 'undefined' ? window : globalThis);

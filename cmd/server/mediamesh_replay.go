@@ -29,6 +29,14 @@ type MediaMeshReplayEvent struct {
 	ChannelHash   *int   `json:"channelHash,omitempty"`
 	DataType      *int   `json:"dataType,omitempty"`
 	DecryptedBlob string `json:"decryptedBlob,omitempty"`
+	// Kept: a piece of a clip from before the analyzer's memory, rebuilt from
+	// the kept clip (mm_clips): which clip and piece it was, said outright.
+	Kept    bool   `json:"kept,omitempty"`
+	SID     string `json:"sid,omitempty"`
+	Kind    string `json:"kind,omitempty"`
+	Index   *int   `json:"index,omitempty"`
+	Total   int    `json:"total,omitempty"`
+	Seconds int    `json:"seconds,omitempty"`
 }
 
 // MediaMeshAnnouncement is a readable clip announcement.
@@ -44,6 +52,10 @@ type MediaMeshReplay struct {
 	Events        []MediaMeshReplayEvent  `json:"events"`
 	Announcements []MediaMeshAnnouncement `json:"announcements"`
 	Truncated     bool                    `json:"truncated,omitempty"`
+	// MemoryFrom: the oldest packet the analyzer still holds; before it the
+	// replay is rebuilt from the kept clips, one event per piece heard.
+	MemoryFrom string `json:"memoryFrom,omitempty"`
+	Kept       int    `json:"kept,omitempty"`
 }
 
 const mediaMeshReplayMax = 6000
@@ -65,11 +77,92 @@ func (s *Server) handleMediaMeshReplay(w http.ResponseWriter, r *http.Request) {
 		out := &MediaMeshReplay{To: now.Format(time.RFC3339), Events: []MediaMeshReplayEvent{}, Announcements: []MediaMeshAnnouncement{}}
 		since := now.Add(-time.Duration(hours) * time.Hour).Format(time.RFC3339)
 		s.store.mediaMeshReplay(since, out)
-		if out.From == "" {
-			out.From = since
+		// The analyzer holds only so many hours of packets; before that, the
+		// kept clips stand in.
+		mem := s.store.oldestFirstSeen()
+		out.MemoryFrom = mem
+		if mem > since {
+			if st, _ := s.coveragePoints(); st != nil {
+				if kept, err := keptMMClips(st.db, now.Add(-time.Duration(hours)*time.Hour-2*time.Hour).Format(time.RFC3339)); err == nil {
+					ev := keptReplayEvents(kept.Clips, since, mem)
+					out.Kept = len(ev)
+					out.Events = append(ev, out.Events...)
+					sort.SliceStable(out.Events, func(i, j int) bool { return out.Events[i].TS < out.Events[j].TS })
+					if len(out.Events) > mediaMeshReplayMax {
+						out.Events = out.Events[len(out.Events)-mediaMeshReplayMax:]
+						out.Truncated = true
+					}
+				}
+			}
 		}
+		// the whole window asked for, so the replay's clock runs over it all
+		out.From = since
 		return out
 	}))
+}
+
+// oldestFirstSeen: when the oldest packet the analyzer still holds was
+// first seen ("" when it holds none).
+func (s *PacketStore) oldestFirstSeen() string {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	oldest := ""
+	for _, tx := range s.packets {
+		if tx != nil && tx.FirstSeen != "" && (oldest == "" || tx.FirstSeen < oldest) {
+			oldest = tx.FirstSeen
+		}
+	}
+	return oldest
+}
+
+// keptReplayEvents: the pieces of the kept clips that crossed the mesh
+// between since and before (clips wholly before the analyzer's memory, so
+// none is told twice), one event per piece the far end heard (every piece
+// when it isn't known which), spread from the clip's first piece to its
+// last, along the furthest path it was heard by.
+func keptReplayEvents(clips []MediaMeshClip, since, before string) []MediaMeshReplayEvent {
+	var out []MediaMeshReplayEvent
+	for _, c := range clips {
+		if len(c.Path) == 0 || c.SID == "" {
+			continue // it never crossed a repeater
+		}
+		first, last := c.FirstAt, c.LastAt
+		if first == "" {
+			first = c.At
+		}
+		if last == "" || last < first {
+			last = first
+		}
+		if first < since || (before != "" && last >= before) {
+			continue
+		}
+		idx := c.HeardIdx
+		if len(idx) == 0 {
+			n := c.Total
+			if n <= 0 || n > 64 {
+				n = 1
+			}
+			for i := 0; i < n; i++ {
+				idx = append(idx, i)
+			}
+		}
+		t0, t1 := parseTimestamp(first), parseTimestamp(last)
+		span := t1.Sub(t0)
+		for k, i := range idx {
+			at := t0
+			if len(idx) > 1 && span > 0 {
+				at = t0.Add(time.Duration(float64(span) * float64(k) / float64(len(idx)-1)))
+			}
+			piece := i
+			kind := c.Kind
+			out = append(out, MediaMeshReplayEvent{
+				Hash: c.SID + ":" + strconv.Itoa(i), TS: at.UTC().Format(time.RFC3339), Type: "GRP_DATA",
+				Path: append([]string{}, c.Path...), Observer: c.Observer,
+				Kept: true, SID: c.SID, Kind: kind, Index: &piece, Total: c.Total, Seconds: c.Seconds,
+			})
+		}
+	}
+	return out
 }
 
 // trimHex keeps the first n hex characters of a payload field.

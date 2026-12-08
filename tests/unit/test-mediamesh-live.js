@@ -211,5 +211,14 @@ test('wired in: script, the legend toggle, the coverage map, live.js exports and
   for (const r of rules) assert.ok(!/(^|[;{\s])(color|background|fill|border|box-shadow)[\w-]*:\s*[^;]*(#[0-9a-f]{3,6}|rgba?\()/i.test(r.split('{')[1] || ''), 'a fixed colour: ' + r.slice(0, 80));
 });
 
+test('a replay event from the clip log says its clip and piece outright', () => {
+  const ML = globalThis.MediaMeshLive;
+  assert.deepStrictEqual(ML.keptClip({ kept: true, sid: 'ab12', kind: 'photo', index: 3, total: 17 }),
+    { key: 'kept:ab12', kind: 'photo', seconds: 0, index: 3, parity: false, repair: false, total: 17 });
+  const v = ML.keptClip({ kept: true, sid: 'cd', kind: 'voice', index: 0, total: 3, seconds: 8 });
+  assert.strictEqual(v.index, null);
+  assert.strictEqual(v.seconds, 8);
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
