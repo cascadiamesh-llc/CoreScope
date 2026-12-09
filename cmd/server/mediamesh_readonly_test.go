@@ -24,6 +24,7 @@ var mediaMeshOwnDBFiles = map[string]bool{
 	"mediamesh_milestones.go":      true,
 	"mediamesh_offers.go":          true,
 	"mediamesh_people.go":          true,
+	"mediamesh_quiet.go":           true,
 	"mediamesh_receipts.go":        true,
 	"mediamesh_relays.go":          true,
 }
