@@ -218,6 +218,9 @@ test('a replay event from the clip log says its clip and piece outright', () => 
   const v = ML.keptClip({ kept: true, sid: 'cd', kind: 'voice', index: 0, total: 3, seconds: 8 });
   assert.strictEqual(v.index, null);
   assert.strictEqual(v.seconds, 8);
+  const p = ML.keptClip({ kept: true, sid: 'ab12', kind: 'photo', index: 0, total: 17, parity: true, repair: true });
+  assert.strictEqual(p.parity, true);
+  assert.strictEqual(p.repair, true);
 });
 
 console.log(`\n${passed} passed, ${failed} failed`);

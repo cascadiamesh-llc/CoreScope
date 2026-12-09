@@ -37,6 +37,9 @@ type MediaMeshReplayEvent struct {
 	Index   *int   `json:"index,omitempty"`
 	Total   int    `json:"total,omitempty"`
 	Seconds int    `json:"seconds,omitempty"`
+	// a parity or Fast MediaMesh repair piece of a kept clip
+	Parity bool `json:"parity,omitempty"`
+	Repair bool `json:"repair,omitempty"`
 }
 
 // MediaMeshAnnouncement is a readable clip announcement.
@@ -53,7 +56,9 @@ type MediaMeshReplay struct {
 	Announcements []MediaMeshAnnouncement `json:"announcements"`
 	Truncated     bool                    `json:"truncated,omitempty"`
 	// MemoryFrom: the oldest packet the analyzer still holds; before it the
-	// replay is rebuilt from the kept clips, one event per piece heard.
+	// replay is rebuilt from the kept clips: each packet along the route it
+	// was heard by, from the clip's kept flight recorder (mm_cliplogs), or,
+	// for a clip without one, one event per piece heard along its furthest path.
 	MemoryFrom string `json:"memoryFrom,omitempty"`
 	Kept       int    `json:"kept,omitempty"`
 }
@@ -84,7 +89,8 @@ func (s *Server) handleMediaMeshReplay(w http.ResponseWriter, r *http.Request) {
 		if mem > since {
 			if st, _ := s.coveragePoints(); st != nil {
 				if kept, err := keptMMClips(st.db, now.Add(-time.Duration(hours)*time.Hour-2*time.Hour).Format(time.RFC3339)); err == nil {
-					ev := keptReplayEvents(kept.Clips, since, mem)
+					logOf := func(sid string) *MediaMeshClipLog { return keptClipLog(st.db, strings.ToLower(sid)) }
+					ev := keptReplayEvents(kept.Clips, since, mem, logOf)
 					out.Kept = len(ev)
 					out.Events = append(ev, out.Events...)
 					sort.SliceStable(out.Events, func(i, j int) bool { return out.Events[i].TS < out.Events[j].TS })
@@ -117,10 +123,13 @@ func (s *PacketStore) oldestFirstSeen() string {
 
 // keptReplayEvents: the pieces of the kept clips that crossed the mesh
 // between since and before (clips wholly before the analyzer's memory, so
-// none is told twice), one event per piece the far end heard (every piece
-// when it isn't known which), spread from the clip's first piece to its
-// last, along the furthest path it was heard by.
-func keptReplayEvents(clips []MediaMeshClip, since, before string) []MediaMeshReplayEvent {
+// none is told twice). A clip whose flight recorder is kept (logOf, may be
+// nil) replays as memory would: one event per packet, data, parity and
+// repair pieces alike, when it was first heard and along the longest path
+// any observer heard it by. Without one, one event per piece the far end
+// heard (every piece when it isn't known which), spread from the clip's
+// first piece to its last, along the furthest path it was heard by.
+func keptReplayEvents(clips []MediaMeshClip, since, before string, logOf func(sid string) *MediaMeshClipLog) []MediaMeshReplayEvent {
 	var out []MediaMeshReplayEvent
 	for _, c := range clips {
 		if len(c.Path) == 0 || c.SID == "" {
@@ -135,6 +144,12 @@ func keptReplayEvents(clips []MediaMeshClip, since, before string) []MediaMeshRe
 		}
 		if first < since || (before != "" && last >= before) {
 			continue
+		}
+		if logOf != nil {
+			if ev := clipLogReplayEvents(c, logOf(c.SID)); len(ev) > 0 {
+				out = append(out, ev...)
+				continue
+			}
 		}
 		idx := c.HeardIdx
 		if len(idx) == 0 {
@@ -161,6 +176,45 @@ func keptReplayEvents(clips []MediaMeshClip, since, before string) []MediaMeshRe
 				Kept: true, SID: c.SID, Kind: kind, Index: &piece, Total: c.Total, Seconds: c.Seconds,
 			})
 		}
+	}
+	return out
+}
+
+// clipLogReplayEvents: one event per packet of the clip's flight recorder,
+// as mediaMeshReplay gives a packet in memory: first heard, along the longest
+// path an observer heard it by (the earlier hearing on a tie). Packets no
+// observer heard past a repeater are left out, as in memory.
+func clipLogReplayEvents(c MediaMeshClip, l *MediaMeshClipLog) []MediaMeshReplayEvent {
+	if l == nil {
+		return nil
+	}
+	var out []MediaMeshReplayEvent
+	for n, p := range l.Pieces {
+		var best *MediaMeshClipHeard
+		firstAt := ""
+		for i := range p.Heard {
+			h := &p.Heard[i]
+			if h.At != "" && (firstAt == "" || h.At < firstAt) {
+				firstAt = h.At
+			}
+			if best == nil || len(h.Path) > len(best.Path) || (len(h.Path) == len(best.Path) && h.At < best.At) {
+				best = h
+			}
+		}
+		if best == nil || len(best.Path) == 0 || firstAt == "" {
+			continue
+		}
+		hash := p.Hash
+		if hash == "" {
+			hash = c.SID + ":" + strconv.Itoa(n)
+		}
+		piece := p.Index
+		out = append(out, MediaMeshReplayEvent{
+			Hash: hash, TS: firstAt, Type: "GRP_DATA",
+			Path: append([]string{}, best.Path...), Observer: best.Observer,
+			Kept: true, SID: c.SID, Kind: c.Kind, Index: &piece, Total: c.Total, Seconds: c.Seconds,
+			Parity: p.Parity, Repair: p.Repair,
+		})
 	}
 	return out
 }

@@ -17,7 +17,7 @@ The coverage map on the MediaMesh tab shows photos, video and voice crossing the
   - a new longest route today;
   - a whole clip across five or more hops.
 - **The panel.** It shows how many media packets were heard in the last 10 minutes and the latest five transfers, with their routes and how they went.
-- **The last 24 hours in a minute.** This replays the day's photos, video and voice from `/api/analytics/mediamesh/replay`. The analyzer only holds so many hours of packets in memory (`memoryFrom` in the answer); for the hours before that, the clips kept in the clip log stand in, one event per piece the far end heard, spread from its first piece to its last along the furthest path it took (`kept` counts them). A clip that reaches into the analyzer's memory is told from the packets instead, so none is shown twice.
+- **The last 24 hours in a minute.** This replays the day's photos, video and voice from `/api/analytics/mediamesh/replay`. The analyzer only holds so many hours of packets in memory (`memoryFrom` in the answer); for the hours before that, the clips kept in the clip log stand in (`kept` counts their events). A clip whose flight recorder is kept (a week of them) replays as the packets in memory do: every packet, parity and repair pieces included, when it was first heard and along the longest route any observer heard it by. A clip without one falls back to one event per piece the far end heard, spread from its first piece to its last along the furthest path it took. A clip that reaches into the analyzer's memory is told from the packets instead, so none is shown twice.
 
 The map is never moved or zoomed for you. With reduced motion turned on, routes appear still and fade, with no comets or bursts.
 

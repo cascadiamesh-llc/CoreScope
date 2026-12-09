@@ -363,7 +363,7 @@
   /** A replay event rebuilt from a kept clip, as clipFor would give it. */
   function keptClip(ev) {
     const voice = ev.kind === 'voice';
-    return { key: 'kept:' + ev.sid, kind: ev.kind || 'clip', seconds: ev.seconds || 0, index: voice ? null : (Number.isFinite(ev.index) ? ev.index : null), parity: false, repair: false, total: ev.total || 0 };
+    return { key: 'kept:' + ev.sid, kind: ev.kind || 'clip', seconds: ev.seconds || 0, index: voice ? null : (Number.isFinite(ev.index) ? ev.index : null), parity: !!ev.parity, repair: !!ev.repair, total: ev.total || 0 };
   }
 
   // ---- On the map -----------------------------------------------------------
