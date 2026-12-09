@@ -46,6 +46,8 @@ async function main() {
   }
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 1000 } });
   await ctx.route(/\/api\/analytics\/mediamesh/, (route) => route.fulfill({ json: MM }));
+  // repeaters gone quiet: none (registered later, so it wins over the above)
+  await ctx.route(/\/api\/analytics\/mediamesh\/quiet/, (route) => route.fulfill({ json: { days: 60, counted: 1, repeaters: [] } }));
   await ctx.route(/\/api\/analytics\/relay-airtime-share/, async (route) => {
     const res = await route.fetch();
     let body;
