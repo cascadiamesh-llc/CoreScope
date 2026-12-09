@@ -26,6 +26,7 @@ MediaMesh change pushed to master ───────────────�
 - **Milestones:** records MediaMesh sets (longest hop, most hops, busiest day, new places), with a short post for #mediamesh: [mediamesh-milestones.md](mediamesh-milestones.md)
 - **Who's out there:** people using MediaMesh each week, new or back again, counted without keeping names or keys: [mediamesh-people.md](mediamesh-people.md)
 - **Where MediaMesh is unwatched:** where repeaters relay what no observer hears first-hand, and where one more observer would help most: [mediamesh-watch.md](mediamesh-watch.md)
+- **Repeaters gone quiet:** the repeaters the overview stopped counting, and whether each is still on the air: [mediamesh-quiet.md](mediamesh-quiet.md)
 
 ---
 

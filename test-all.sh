@@ -41,6 +41,7 @@ node tests/unit/test-mediamesh-journey.js
 node tests/unit/test-mediamesh-xray.js
 node tests/unit/test-mediamesh-solar-adopt.js
 node tests/unit/test-mediamesh-watch.js
+node tests/unit/test-mediamesh-quiet.js
 node tests/unit/test-mediamesh-replay.js
 node tests/unit/test-mediamesh-people.js
 node tests/unit/test-mediamesh-milestones.js

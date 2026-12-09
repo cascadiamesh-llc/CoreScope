@@ -294,6 +294,7 @@ func (s *Server) keepMMClipsLoop(stop <-chan struct{}) {
 		s.keepMMHoursNow(st)
 		s.notePeopleNow(st.db, now, n%144 == 0)
 		s.noteMilestonesNow(st.db, out.Clips, now)
+		noteMMRepeatersNow(st.db)
 		if n++; n%144 == 1 {
 			pruneMMClips(st.db, mmClipKeepDays)
 			pruneMMHours(st.db, mmClipKeepDays)

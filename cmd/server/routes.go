@@ -389,6 +389,7 @@ func (s *Server) RegisterRoutes(r *mux.Router) {
 	r.HandleFunc("/api/analytics/mediamesh/relays", s.handleMediaMeshRelays).Methods("GET")
 	r.HandleFunc("/api/analytics/mediamesh/xray", s.handleMediaMeshXray).Methods("GET")
 	r.HandleFunc("/api/analytics/mediamesh/watch", s.handleMediaMeshWatch).Methods("GET")
+	r.HandleFunc("/api/analytics/mediamesh/quiet", s.handleMediaMeshQuiet).Methods("GET")
 	r.HandleFunc("/api/analytics/mediamesh/people", s.handleMediaMeshPeople).Methods("GET")
 	// A short address for the MediaMesh overview, for mesh messages and
 	// printed QR codes, where every character counts.

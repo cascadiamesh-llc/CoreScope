@@ -634,6 +634,7 @@
     if (window.MediaMeshInsights) window.MediaMeshInsights.init(el, mm);
     if (window.MediaMeshRecap) window.MediaMeshRecap.init(el, mm);
     if (window.MediaMeshWatch) window.MediaMeshWatch.init(el, mm);
+    if (window.MediaMeshQuiet) window.MediaMeshQuiet.init(el);
     if (window.MediaMeshPeople) window.MediaMeshPeople.init(el);
     if (window.MediaMeshMilestones) {
       window.MediaMeshMilestones.init(el, mm, {
@@ -1120,7 +1121,8 @@
         </div>
       </div>
       ${window.MediaMeshWatch ? window.MediaMeshWatch.cardHtml() : ''}
-      ${window.ObserverSetup ? `<div class="analytics-row"><div class="analytics-card flex-1" id="mmObserverSetup">${window.ObserverSetup.cardHtml({ mediamesh: true })}</div></div>` : ''}`;
+      ${window.ObserverSetup ? `<div class="analytics-row"><div class="analytics-card flex-1" id="mmObserverSetup">${window.ObserverSetup.cardHtml({ mediamesh: true })}</div></div>` : ''}
+      ${window.MediaMeshQuiet ? window.MediaMeshQuiet.cardHtml() : ''}`;
   }
 
   // === Relay Airtime Share — dumbbell chart (#1359) ===

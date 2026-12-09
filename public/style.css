@@ -7306,6 +7306,13 @@ path.mmj-line-a, path.mmj-line-b, path.mmj-line-c { fill: none; }
 .mmu-dot.mmu--some { fill: var(--mediamesh-path-color); }
 .mmu-dot.mmu--well { fill: var(--status-green); }
 .mmu-ear { fill: var(--mediamesh-path-color); fill-opacity: 0.08; stroke: var(--mediamesh-path-color); stroke-dasharray: 6 5; }
+/* Repeaters gone quiet (mediamesh-quiet.js) */
+.mmq-scroll { max-height: 420px; overflow-y: auto; }
+.mmq-table td { color: var(--text); }
+.mmq-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.mmq--air { background: var(--status-amber); }
+.mmq--silent { background: var(--status-red); }
+.mmq--off { background: var(--text-muted); }
 
 /* ---- Who's out there (mediamesh-people.js) ---- */
 .mmp2-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 10px; }
