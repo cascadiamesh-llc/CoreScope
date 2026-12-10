@@ -14,7 +14,7 @@ The ingestor prunes old signs (relayed ones after 2 days, the rest after 30), so
 notes every repeater it knows every few minutes, with the first and last time it was known to
 run MediaMesh and how (`mm_repeaters_seen`, beside the kept clips). The card is what's noted and
 not counted now, from the last 60 days. The list starts from what the analyzer still knew when
-this card arrived (v3.19.0-mediamesh.25): relayed-only repeaters that aged out more than 2 days
+this card arrived (v3.19.0-mediamesh.26): relayed-only repeaters that aged out more than 2 days
 before that are gone.
 
 ## On the card
