@@ -1,6 +1,6 @@
 # Repeaters gone quiet
 
-The last card on the MediaMesh overview, below **Help observe MediaMesh**. It lists the
+The last card on the MediaMesh overview, below **Help observe MediaMesh** and [Newest repeaters](mediamesh-newest.md). It lists the
 MediaMesh repeaters the overview counted before but doesn't any more, newest first, so a drop
 in the repeater count can be traced to the nodes behind it.
 

@@ -1122,6 +1122,7 @@
       </div>
       ${window.MediaMeshWatch ? window.MediaMeshWatch.cardHtml() : ''}
       ${window.ObserverSetup ? `<div class="analytics-row"><div class="analytics-card flex-1" id="mmObserverSetup">${window.ObserverSetup.cardHtml({ mediamesh: true })}</div></div>` : ''}
+      ${window.MediaMeshNewest ? window.MediaMeshNewest.cardHtml(mm) : ''}
       ${window.MediaMeshQuiet ? window.MediaMeshQuiet.cardHtml() : ''}`;
   }
 

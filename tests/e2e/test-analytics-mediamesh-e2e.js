@@ -86,9 +86,12 @@ async function main() {
   try {
     await page.waitForSelector('.mm-chart svg', { timeout: 15000 });
     const tab = await page.evaluate(() => ({
-      tables: [...document.querySelectorAll('#analyticsContent .analytics-table')].map((t) => t.textContent.replace(/\s+/g, ' ')),
+      tables: [...document.querySelectorAll('#analyticsContent .analytics-table:not(.mmq-table)')].map((t) => t.textContent.replace(/\s+/g, ' ')),
       title: document.querySelector('.mm-chart h3').textContent,
+      newestFirst: (() => { const n = document.getElementById('mmNewestCard'); const q = document.getElementById('mmQuietCard'); return !!(n && q && (n.compareDocumentPosition(q) & Node.DOCUMENT_POSITION_FOLLOWING)); })(),
     }));
+    if (tab.newestFirst) pass('(2c) newest repeaters just above repeaters gone quiet');
+    else fail('(2c) newest repeaters card missing or not above gone quiet');
     if (/radio2 packets/.test(tab.title)) pass('(2a) radio2 packets per hour');
     else fail(`(2a) chart title: ${tab.title}`);
     if (tab.tables.length === 2 && /Peak/.test(tab.tables[0]) && /listens and sends/.test(tab.tables[0]) && /First Hill/.test(tab.tables[1])) pass('(2b) repeaters and observers tables');
