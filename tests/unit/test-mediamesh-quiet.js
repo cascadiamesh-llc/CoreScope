@@ -36,6 +36,8 @@ test('what became of each', () => {
 test('when it stopped counting, and the week\'s drop-outs', () => {
   assert.strictEqual(Q.droppedAt(data.repeaters[0]), Date.parse('2026-12-09T06:00:00Z'));
   assert.strictEqual(Q.droppedAt(data.repeaters[1]), Date.parse('2026-12-08T12:00:00Z'));
+  // the server's own time wins
+  assert.strictEqual(Q.droppedAt({ dropped_at: '2026-12-05T01:00:00Z', last_seen: '2026-12-01T00:00:00Z', source: 'heard' }), Date.parse('2026-12-05T01:00:00Z'));
   const s = Q.summary(data, now);
   assert.strictEqual(s.week, 3); // cc33 stopped counting on Nov 27
   assert.deepStrictEqual([s.air, s.silent, s.off], [1, 2, 1]);
@@ -48,7 +50,7 @@ test('the card escapes names and links each node', () => {
   assert.ok(h.includes('>Ballard<'));
   assert.ok(h.includes('beside 33 counted now'));
   assert.ok(h.includes('dd44'.slice(0, 8)));
-  assert.ok(Q.bodyHtml({ repeaters: [] }, now).includes('still counted'));
+  assert.ok(Q.bodyHtml({ repeaters: [] }, now).includes('in the last week'));
 });
 
 test('wired into the overview, last', () => {

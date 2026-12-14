@@ -9,7 +9,7 @@ package main
 // there; the list is what is noted and not counted now.
 //
 //   GET /api/analytics/mediamesh/quiet
-//     the repeaters gone quiet in the last mmQuietDays, newest first: when
+//     the repeaters that stopped counting in the last mmQuietDays, newest first: when
 //     each was last known to run MediaMesh, how, and when the analyzer last
 //     heard the node at all (still on the air, or silent everywhere).
 
@@ -22,7 +22,7 @@ import (
 	"time"
 )
 
-const mmQuietDays = 60
+const mmQuietDays = 7
 
 func ensureMMRepeatersSeen(db *sql.DB) error {
 	_, err := db.Exec(`CREATE TABLE IF NOT EXISTS mm_repeaters_seen (pk TEXT PRIMARY KEY, first_seen TEXT NOT NULL,
@@ -106,6 +106,9 @@ type MediaMeshQuietRepeater struct {
 	Off bool `json:"off,omitempty"`
 	// HeardAt: when the analyzer last heard the node at all, on any radio
 	HeardAt string `json:"heard_at,omitempty"`
+	// DroppedAt: when it stopped counting: when it reported radio2 off, or
+	// when its last sign aged out (2 days for a relayed one, else 7)
+	DroppedAt string `json:"dropped_at"`
 	// RelayedWeek: MediaMesh packets it relayed in the last week
 	RelayedWeek int `json:"media_relayed_7d,omitempty"`
 }
@@ -117,20 +120,48 @@ type MediaMeshQuiet struct {
 	Repeaters []MediaMeshQuietRepeater `json:"repeaters"`
 }
 
+// mmDroppedAt: when a noted repeater stopped counting: when it reported
+// radio2 off (off is that mark), or when its last sign aged out.
+func mmDroppedAt(r mmSeenRepeater, off *MediaMeshNode) (time.Time, bool) {
+	if off != nil {
+		if t, err := time.Parse(time.RFC3339, off.LastSeen); err == nil {
+			return t, true
+		}
+	}
+	t, err := time.Parse(time.RFC3339, r.LastSeen)
+	if err != nil {
+		return time.Time{}, false
+	}
+	if r.Source == "relayed" {
+		return t.Add(mediaMeshRelayedWindow), true
+	}
+	return t.Add(mediaMeshEvidenceWindow), true
+}
+
 // quietRepeaters: the noted repeaters with no current mark (counted reports
-// whether a node is counted now), newest last known first.
+// whether a node is counted now) that stopped counting in the last
+// mmQuietDays before now, most recently dropped first.
 func quietRepeaters(seen []mmSeenRepeater, counted func(pk string) bool, hidden func(pk string) bool,
-	marks map[string]MediaMeshNode, names map[string]nodeInfo) []MediaMeshQuietRepeater {
+	marks map[string]MediaMeshNode, names map[string]nodeInfo, now time.Time) []MediaMeshQuietRepeater {
 	out := []MediaMeshQuietRepeater{}
 	for _, r := range seen {
 		pk := strings.ToLower(r.PK)
 		if counted(pk) || hidden(pk) {
 			continue
 		}
-		q := MediaMeshQuietRepeater{PublicKey: pk, FirstSeen: r.FirstSeen, LastSeen: r.LastSeen, Source: r.Source, Mode: r.Mode, Radio: r.Radio}
+		var off *MediaMeshNode
 		if m, ok := marks[pk]; ok && m.Mode == "off" {
-			q.Off = true
+			off = &m
 		}
+		dropped, ok := mmDroppedAt(r, off)
+		if !ok || now.Sub(dropped) > mmQuietDays*24*time.Hour {
+			continue
+		}
+		if dropped.After(now) {
+			dropped = now
+		}
+		q := MediaMeshQuietRepeater{PublicKey: pk, FirstSeen: r.FirstSeen, LastSeen: r.LastSeen, Source: r.Source, Mode: r.Mode, Radio: r.Radio,
+			Off: off != nil, DroppedAt: dropped.UTC().Format(time.RFC3339)}
 		if info, ok := names[pk]; ok {
 			q.Name, q.Role = info.Name, info.Role
 			if !info.LastSeen.IsZero() {
@@ -146,8 +177,8 @@ func quietRepeaters(seen []mmSeenRepeater, counted func(pk string) bool, hidden 
 		out = append(out, q)
 	}
 	sort.Slice(out, func(i, j int) bool {
-		if out[i].LastSeen != out[j].LastSeen {
-			return out[i].LastSeen > out[j].LastSeen
+		if out[i].DroppedAt != out[j].DroppedAt {
+			return out[i].DroppedAt > out[j].DroppedAt
 		}
 		return out[i].PublicKey < out[j].PublicKey
 	})
@@ -180,7 +211,8 @@ func (s *Server) handleMediaMeshQuiet(w http.ResponseWriter, r *http.Request) {
 		now := time.Now().UTC()
 		// note what's known now first, so a fresh analyzer lists them at once
 		noteMMRepeatersNow(st.db)
-		seen, err := seenMMRepeaters(st.db, now.Add(-mmQuietDays*24*time.Hour).Format(time.RFC3339))
+		// a sign up to 7 days old still counts, so look that much further back
+		seen, err := seenMMRepeaters(st.db, now.Add(-mmQuietDays*24*time.Hour-mediaMeshEvidenceWindow).Format(time.RFC3339))
 		if err != nil {
 			return empty
 		}
@@ -193,7 +225,7 @@ func (s *Server) handleMediaMeshQuiet(w http.ResponseWriter, r *http.Request) {
 		out.Repeaters = quietRepeaters(seen,
 			func(pk string) bool { return nodeMediaMeshAt(pk, now) != nil },
 			func(pk string) bool { return s.isPubkeyHidden(pk) || (s.cfg != nil && s.cfg.IsBlacklisted(pk)) },
-			marks, names)
+			marks, names, now)
 		return out
 	}))
 }

@@ -40,6 +40,8 @@
   /** When it stopped counting: its last sign plus the week (two days for a
    * sign only from relaying) it counts for. */
   function droppedAt(r) {
+    const d = Date.parse(r.dropped_at || '');
+    if (Number.isFinite(d)) return d;
     return Date.parse(r.last_seen) + (r.source === 'relayed' ? 2 : 7) * DAY;
   }
 
@@ -67,7 +69,7 @@
 
   function bodyHtml(d, now) {
     const s = summary(d, now);
-    if (!s.reps.length) return '<p class="text-muted">Every MediaMesh repeater the analyzer has known is still counted.</p>';
+    if (!s.reps.length) return '<p class="text-muted">No MediaMesh repeater stopped counting in the last week.</p>';
     return `<div class="mmu-tiles">
         <div class="mmu-tile"><strong>${s.week}</strong><span>dropped out in the last week${d && d.counted ? `, beside ${d.counted} counted now` : ''}</span></div>
         <div class="mmu-tile"><strong>${s.air}</strong><span>still on the air, but no sign of MediaMesh</span></div>
@@ -77,12 +79,12 @@
       <div class="mm-ins-scroll mmq-scroll" tabindex="0" role="region" aria-label="Repeaters gone quiet"><table class="analytics-table mmq-table">
         <thead><tr><th scope="col">Node</th><th scope="col">Near</th><th scope="col">Last on MediaMesh</th><th scope="col">Known from</th><th scope="col">Now</th></tr></thead>
         <tbody>${rowsHtml(s.reps, now)}</tbody></table></div>
-      <p class="text-muted mmu-note">A repeater counts while its MediaMesh sign is under a week old, or two days when it was only seen relaying MediaMesh packets. Still on the air means the analyzer heard the node on some radio since then. Last ${(d && d.days) || 60} days.</p>`;
+      <p class="text-muted mmu-note">A repeater counts while its MediaMesh sign is under a week old, or two days when it was only seen relaying MediaMesh packets. Still on the air means the analyzer heard the node on some radio since then. Only repeaters that stopped counting in the last ${(d && d.days) || 7} days.</p>`;
   }
 
   function cardHtml() {
     return `<div class="analytics-row"><div class="analytics-card flex-1 mm-ins-card" id="mmQuietCard"><h3>Repeaters gone quiet</h3>
-      <p class="text-muted mm-ins-sub">MediaMesh repeaters counted here before that aren't any more, newest first.</p>
+      <p class="text-muted mm-ins-sub">MediaMesh repeaters counted here before that stopped counting in the last week, most recent first.</p>
       <div id="mmQuietBody"><p class="text-muted">Loading…</p></div></div></div>`;
   }
 
